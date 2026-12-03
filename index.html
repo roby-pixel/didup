@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<base target="_top">
-<meta charset="utf-8">
+<meta charset="utf-8"><title>DidUp</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DidUp"><meta name="robots" content="noindex">
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--ink:#111;--soft:#6e6e73;--line:#e5e5ea;--accent:#0a84ff;--new:#ff9f0a;--newbg:#fff6e5;
 --good:#30a46c;--ok:#65a30d;--mid:#d97706;--bad:#e5484d;--trend:#f59e0b;--bar:rgba(255,255,255,.82)}
@@ -74,7 +73,27 @@ a{color:var(--accent)}
 <body>
 <div id="app"><div class="spin">Carico…</div></div>
 <script>
-const BOOT = <?!= boot ?>;
+//@@API-BEGIN
+const API_URL = 'INCOLLA_QUI_IL_LINK_EXEC_DEL_PROGETTO_2';
+const TOKEN = (function () {
+  let t = '';
+  try { t = new URLSearchParams(location.hash.slice(1)).get('t') || new URLSearchParams(location.search).get('t') || ''; } catch (e) {}
+  try { if (t) localStorage.setItem('didup_t', t); else t = localStorage.getItem('didup_t') || ''; } catch (e) {}
+  return t;
+})();
+function api(a, p) {
+  const q = new URLSearchParams(Object.assign({ a: a, t: TOKEN }, p || {}));
+  return fetch(API_URL + '?' + q.toString(), { credentials: 'omit', redirect: 'follow' })
+    .then(r => r.json()).then(j => { if (j && j.error) throw new Error(j.error); return j; });
+}
+function callGetData(child, ok, ko) { api('data', { c: child }).then(ok, ko); }
+function callMarkRead(child, ok) { api('read', { c: child }).then(ok, () => {}); }
+//@@API-END
+let BOOT;
+function fail(msg) { document.getElementById('app').innerHTML = '<div style="font-family:-apple-system,sans-serif;padding:32px;text-align:center"><h2>Link non valido</h2><p>' + msg + '</p></div>'; }
+if (!TOKEN || /INCOLLA_QUI/.test(API_URL)) fail('Usa il link personale che ti hanno dato i genitori.');
+else api('info').then(b => { BOOT = b; main(); }, e => fail(String(e.message || e)));
+function main() {
 const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
 const TIPI = ['Scritto','Orale','Pratico'];
@@ -127,10 +146,7 @@ function monthly(vs) {
 const byKey = (vs, f) => { const o = {}; vs.forEach(v => (o[f(v)] = o[f(v)] || []).push(v)); return o; };
 
 // ---------- accesso ai dati (versione Apps Script; la versione statica sostituisce questo blocco)
-//@@API-BEGIN
-function callGetData(child, ok, ko) { google.script.run.withSuccessHandler(ok).withFailureHandler(ko).getData(child, BOOT.token); }
-function callMarkRead(child, ok) { google.script.run.withSuccessHandler(ok).markRead(child, BOOT.token); }
-//@@API-END
+
 
 // ---------- dati
 function load(child, force) {
@@ -329,6 +345,7 @@ document.addEventListener('click', e => {
   render();
 });
 load(S.child);
+}
 </script>
 </body>
 </html>
