@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--ink:#111;--soft:#6e6e73;--line:#e5e5ea;--accent:#0a84ff;--new:#ff9f0a;--newbg:#fff6e5;
+--good:#30a46c;--ok:#65a30d;--mid:#d97706;--bad:#e5484d;--trend:#f59e0b;--bar:rgba(255,255,255,.82)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--soft:#98989f;--line:#2c2c2e;--accent:#0a84ff;
+--newbg:#2a2214;--bar:rgba(28,28,30,.82)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+#app{max-width:640px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(92px + env(safe-area-inset-bottom))}
+h1{font-size:32px;line-height:1.1;margin:14px 0 2px;letter-spacing:-.5px}
+.sub{color:var(--soft);font-size:13px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.sub button{margin-left:auto}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);margin:22px 4px 8px;font-weight:600}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.list{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.row{display:flex;gap:10px;padding:12px 16px;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer}
+.row:first-child{border-top:0}
+.row:active{background:var(--line)}
+.row .t{font-weight:500;flex:1;min-width:0}
+.row .t small{display:block;color:var(--soft);font-weight:400;font-size:13px;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row .d{color:var(--soft);font-size:13px;white-space:nowrap}
+.row.new{background:var(--newbg)}
+.row.new .t{font-weight:700}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--new);margin-top:6px;flex:none}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:2px;margin:6px 0 12px}
+.seg button{flex:1;border:0;background:none;padding:7px 4px;border-radius:8px;font:inherit;font-size:14px;color:var(--ink)}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mat{background:var(--card);border-radius:16px;padding:12px 14px;position:relative;cursor:pointer}
+.mat:active{transform:scale(.98)}
+.mat.new{outline:2px solid var(--new);background:var(--newbg)}
+.mat .n{font-size:13px;font-weight:600;min-height:34px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mat .v{font-size:30px;font-weight:700;letter-spacing:-1px}
+.mat .v i{font-style:normal;font-size:22px;margin-left:2px}
+.mat .m{color:var(--soft);font-size:12px}
+.badge{position:absolute;top:8px;right:8px;background:var(--new);color:#fff;font-size:10px;font-weight:700;border-radius:8px;padding:1px 6px}
+.kpi{display:flex;align-items:center;gap:14px}
+.kpi .big{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1}
+.kpi .arrow{font-size:34px;font-weight:700}
+.kpi .l{color:var(--soft);font-size:13px}
+.chip{display:inline-block;background:var(--line);border-radius:12px;padding:3px 10px;font-size:13px;margin:6px 6px 0 0}
+.btn{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;width:100%}
+.btn.ghost{background:none;color:var(--accent);width:auto;padding:4px 8px;font-weight:500;font-size:14px}
+.back{color:var(--accent);border:0;background:none;font:inherit;padding:6px 0;margin-top:4px}
+.vot{display:flex;gap:12px;padding:12px 16px;border-top:1px solid var(--line);align-items:flex-start}
+.vot:first-child{border-top:0}
+.vot .c{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;flex:none;font-size:15px}
+.vot .x{flex:1;min-width:0;font-size:14px}
+.vot .x b{font-weight:600}
+.vot .x div{color:var(--soft)}
+.vot.nofm .c{opacity:.45}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bar);
+backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabs div{display:flex;width:100%;max-width:640px}
+.tabs button{flex:1;border:0;background:none;color:var(--soft);font:inherit;font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;padding:2px 0}
+.tabs button.on{color:var(--accent)}
+.tabs svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .b{position:absolute;top:-3px;left:calc(50% + 6px);background:var(--new);color:#fff;border-radius:9px;font-size:10px;font-weight:700;padding:1px 5px;min-width:16px;text-align:center}
+.empty{color:var(--soft);text-align:center;padding:28px 12px}
+.body{white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+.err{background:#fde8e8;color:#8a1c1c;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+@media (prefers-color-scheme:dark){.err{background:#3b1414;color:#ffb4b4}}
+.spin{text-align:center;color:var(--soft);padding:40px}
+svg.chart text{fill:var(--soft);font-size:10px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--soft);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app"><div class="spin">Carico…</div></div>
+<script>
+const BOOT = <?!= boot ?>;
+const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const GIORNI = ['dom','lun','mar','mer','gio','ven','sab'];
+const TIPI = ['Scritto','Orale','Pratico'];
+const NAV = [
+  ['home','Home','<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'],
+  ['voti','Voti','<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>'],
+  ['compiti','Compiti','<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+  ['avvisi','Avvisi','<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'],
+  ['altro','Altro','<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>']
+];
+const KINDS = {
+  compiti:['compito'], comunicazioni:['comunicazione'], agenda:['promemoria'], note:['assenza','nota','fuoriclasse'],
+  documenti:['documento'], lezioni:['registro'], docenti:['docente','prenotazione']
+};
+const AVVISI = [['comunicazioni','Comunicazioni'],['agenda','Agenda'],['note','Assenze e note']];
+const ALTRO = [['documenti','Documenti'],['lezioni','Lezioni'],['docenti','Docenti e colloqui']];
+const S = { child: BOOT.figli[0], tab: 'home', avvisi: 'comunicazioni', voti: 'materie', detail: null, cache: {}, err: '', loading: false };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const fmt = (x, n) => x == null ? '—' : x.toFixed(n == null ? 2 : n).replace('.', ',');
+const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const dlong = d => d ? GIORNI[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()] : '';
+const dshort = d => d ? d.getDate() + ' ' + MESI[d.getMonth()] : '';
+const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+const col = m => m == null ? '#9ca3af' : m < 6 ? '#e5484d' : m < 7 ? '#d97706' : m < 8 ? '#65a30d' : '#30a46c';
+
+// ---------- calcoli (gli stessi dell'app Windows)
+const mean = vs => { const a = vs.filter(v => v.fm).map(v => v.v); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+function trend(vs) {
+  const r = vs.filter(v => v.fm).sort((a, b) => a.d - b.d);
+  if (r.length < 4) return { dir: 'n/d', arrow: '·', delta: null };
+  const dl = mean(r.slice(-3)) - mean(r.slice(0, -3));
+  return dl > .3 ? { dir: 'in crescita', arrow: '↑', delta: dl } : dl < -.3 ? { dir: 'in calo', arrow: '↓', delta: dl } : { dir: 'stabile', arrow: '→', delta: dl };
+}
+const tcol = t => t.dir === 'in crescita' ? 'var(--good)' : t.dir === 'in calo' ? 'var(--bad)' : 'var(--soft)';
+function monthly(vs) {
+  vs = vs.slice().sort((a, b) => a.d - b.d);
+  if (!vs.length) return { labels: [], per: [], cum: [] };
+  const key = d => d.getFullYear() * 12 + d.getMonth();
+  const labels = [], per = [], cum = [];
+  for (let k = key(vs[0].d); k <= key(vs[vs.length - 1].d); k++) {
+    const y = Math.floor(k / 12), m = k % 12;
+    labels.push(MESI[m] + (m === 0 || !labels.length ? ' ' + String(y).slice(2) : ''));
+    per.push(mean(vs.filter(v => key(v.d) === k)));
+    cum.push(mean(vs.filter(v => key(v.d) <= k)));
+  }
+  return { labels, per, cum };
+}
+const byKey = (vs, f) => { const o = {}; vs.forEach(v => (o[f(v)] = o[f(v)] || []).push(v)); return o; };
+
+// ---------- accesso ai dati (versione Apps Script; la versione statica sostituisce questo blocco)
+//@@API-BEGIN
+function callGetData(child, ok, ko) { google.script.run.withSuccessHandler(ok).withFailureHandler(ko).getData(child, BOOT.token); }
+function callMarkRead(child, ok) { google.script.run.withSuccessHandler(ok).markRead(child, BOOT.token); }
+//@@API-END
+
+// ---------- dati
+function load(child, force) {
+  if (S.cache[child] && !force) return render();
+  S.loading = true; S.err = ''; render();
+  callGetData(child, r => {
+    S.loading = false;
+    try {
+      const snap = r.snap ? JSON.parse(r.snap) : null;
+      if (snap) {
+        snap.voti.forEach(v => { v.d = pd(v.d); });
+        snap.items.forEach(i => { i.dw = pd(i.w); i.new = false; });
+      }
+      S.cache[child] = { snap, readAt: r.readAt || 0 };
+      if (snap) markNew(S.cache[child]);
+    } catch (e) { S.err = 'Dati non leggibili: ' + e; }
+    render();
+  }, e => {
+    S.loading = false;
+    S.err = 'Non riesco a leggere i dati. ' + (e && e.message ? e.message : e) +
+      ' — Se il problema continua, chiedi ai genitori un nuovo link.';
+    render();
+  });
+}
+function markNew(c) { c.snap.items.forEach(i => { i.new = i.s > 0 && i.s * 1000 > c.readAt; }); }
+const cur = () => S.cache[S.child];
+const items = kinds => (cur() && cur().snap ? cur().snap.items.filter(i => kinds.indexOf(i.k) >= 0) : []);
+const newCount = kinds => items(kinds).filter(i => i.new).length;
+function newMaterie() {
+  const s = {};
+  items(['voto']).filter(i => i.new).forEach(i => { s[i.ti.split(' · ')[0].toLowerCase()] = 1; });
+  return s;
+}
+function markAllRead() {
+  callMarkRead(S.child, t => { const c = cur(); c.readAt = t; markNew(c); render(); });
+}
+
+// ---------- grafici
+function lineSvg(series, labels, W, H) {
+  const L = 28, R = 10, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
+  const all = [].concat.apply([], series.map(s => s.values.filter(v => v != null)));
+  if (!all.length) return '';
+  const lo = Math.max(0, Math.min(Math.floor(Math.min.apply(null, all) - .5), 5)), hi = 10;
+  const X = i => L + (labels.length > 1 ? pw * i / (labels.length - 1) : pw / 2);
+  const Y = v => T + ph * (1 - (v - lo) / (hi - lo));
+  let g = '<rect x="' + L + '" y="' + Y(6) + '" width="' + pw + '" height="' + (T + ph - Y(6)) + '" fill="rgba(229,72,77,.08)"/>';
+  for (let v = lo; v <= hi; v++) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--line)"/><text x="' + (L - 5) + '" y="' + (Y(v) + 3) + '" text-anchor="end">' + v + '</text>';
+  g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(6) + '" y2="' + Y(6) + '" stroke="#e5484d" stroke-dasharray="4 3" opacity=".6"/>';
+  labels.forEach((l, i) => { if (labels.length <= 8 || i % 2 === 0) g += '<text x="' + X(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(l) + '</text>'; });
+  series.forEach(s => {
+    const pts = s.values.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean);
+    if (!pts.length) return;
+    if (s.area && pts.length > 1) g += '<polygon points="' + pts.map(p => p.join(',')).join(' ') + ' ' + pts[pts.length - 1][0] + ',' + (T + ph) + ' ' + pts[0][0] + ',' + (T + ph) + '" fill="' + s.color + '" opacity=".13"/>';
+    g += '<polyline points="' + pts.map(p => p.join(',')).join(' ') + '" fill="none" stroke="' + s.color + '" stroke-width="' + (s.w || 2.5) + '"' + (s.dash ? ' stroke-dasharray="6 4"' : '') + ' stroke-linejoin="round" stroke-linecap="round"/>';
+    if (s.dots) pts.forEach((p, k) => {
+      g += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="' + s.color + '" stroke="var(--card)" stroke-width="2"/>';
+      if (pts.length <= 10 || k === pts.length - 1) g += '<text x="' + p[0] + '" y="' + (p[1] - 8) + '" text-anchor="middle" style="fill:' + s.color + ';font-weight:700">' + fmt(s.vals[k], 1) + '</text>';
+    });
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" width="100%">' + g + '</svg>';
+}
+function spark(vs, c) {
+  const r = vs.slice().sort((a, b) => a.d - b.d);
+  if (r.length < 2) return '';
+  const W = 120, H = 26, p = r.map((v, i) => [4 + (W - 8) * i / (r.length - 1), H - 3 - (H - 6) * (Math.max(v.v, 4) - 4) / 6]);
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="26"><polyline points="' + p.map(x => x.join(',')).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/></svg>';
+}
+function legend(items) { return '<div class="legend">' + items.map(i => '<span><i style="background:' + i[0] + '"></i>' + esc(i[1]) + '</span>').join('') + '</div>'; }
+
+// ---------- schermate
+function rowItem(i, idx) {
+  const sn = (i.b || '').replace(/\s+/g, ' ').slice(0, 140);
+  return '<div class="row' + (i.new ? ' new' : '') + '" data-act="open" data-i="' + idx + '">' + (i.new ? '<span class="dot"></span>' : '') +
+    '<div class="t">' + esc(i.ti) + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div><div class="d">' + esc(dshort(i.dw)) + '</div></div>';
+}
+function listOf(kinds, empty) {
+  const arr = items(kinds).slice().sort((a, b) => (b.dw || 0) - (a.dw || 0) || b.s - a.s);
+  S.shown = arr;
+  return arr.length ? '<div class="list">' + arr.slice(0, 80).map((i, n) => rowItem(i, n)).join('') + '</div>' : '<div class="empty">' + empty + '</div>';
+}
+function detailItem(i) {
+  return '<button class="back" data-act="back">‹ Indietro</button><h1 style="font-size:24px">' + esc(i.ti) + '</h1>' +
+    '<div class="sub">' + esc(dlong(i.dw)) + '</div><div class="card"><div class="body">' + esc(i.b || 'Nessun testo.') + '</div></div>' +
+    (i.a && i.a.length ? '<h2>Allegati</h2><div class="list">' + i.a.map(a => a.l ?
+      '<div class="row"><div class="t"><a href="' + esc(a.l) + '" target="_blank" rel="noopener">🔗 ' + esc(a.n) + '</a></div></div>' :
+      '<div class="row"><div class="t">📎 ' + esc(a.n) + '<small>File: non si apre da qui. Chiedi ai genitori o aprilo dal registro.</small></div></div>').join('') + '</div>' : '');
+}
+function viewHome() {
+  const c = cur(); if (!c || !c.snap) return '<div class="empty">Ancora nessun dato. Il PC di casa non li ha ancora inviati.</div>';
+  const v = c.snap.voti, m = mean(v), t = trend(v);
+  const nn = c.snap.items.filter(i => i.new).length;
+  let h = '<div class="card"><div class="kpi"><div class="big" style="color:' + col(m) + '">' + fmt(m) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div>' +
+    '<div><div style="font-weight:600">Media generale</div><div class="l">' + v.length + ' voti · tendenza ' + t.dir + '</div>' + (c.snap.classe ? '<div class="l">Classe ' + esc(c.snap.classe) + '</div>' : '') + '</div></div></div>';
+  if (nn) h += '<h2>Novità (' + nn + ')</h2><div class="list">' + (S.shownNew = c.snap.items.filter(i => i.new).sort((a, b) => b.s - a.s).slice(0, 12)).map((i, n) => rowItem(i, 'n' + n)).join('') + '</div><button class="btn" data-act="read">✓ Segna tutto come letto</button>';
+  else h += '<div class="card" style="text-align:center;color:var(--soft)">Nessuna novità da leggere 🎉</div>';
+  const td = today(), comp = items(['compito']).filter(i => i.dw && i.dw >= td).sort((a, b) => a.dw - b.dw).slice(0, 5);
+  S.shownComp = comp;
+  if (comp.length) h += '<h2>Prossimi compiti</h2><div class="list">' + comp.map((i, n) => rowItem(i, 'c' + n)).join('') + '</div>';
+  const last = v.slice().sort((a, b) => b.d - a.d).slice(0, 4);
+  if (last.length) h += '<h2>Ultimi voti</h2><div class="list">' + last.map(votRow).join('') + '</div>';
+  return h;
+}
+function votRow(v) {
+  return '<div class="vot' + (v.fm ? '' : ' nofm') + '"><div class="c" style="background:' + col(v.v) + '">' + fmt(v.v, v.v % 1 ? 1 : 0) + '</div><div class="x"><b>' + esc(v.m) + '</b> · ' + esc(v.t) +
+    '<div>' + esc(dlong(v.d)) + (v.ds ? ' · ' + esc(v.ds) : '') + (v.fm ? '' : ' · non fa media') + '</div>' + (v.pr ? '<div>' + esc(v.pr) + '</div>' : '') + (v.c ? '<div>“' + esc(v.c) + '”</div>' : '') + (v.dc ? '<div>' + esc(v.dc) + '</div>' : '') + '</div></div>';
+}
+function viewVoti() {
+  const c = cur(); if (!c || !c.snap) return '<div class="empty">Nessun voto ancora.</div>';
+  const v = c.snap.voti;
+  let h = '<div class="seg"><button data-act="vsub" data-v="materie" class="' + (S.voti === 'materie' ? 'on' : '') + '">Materie</button><button data-act="vsub" data-v="andamento" class="' + (S.voti === 'andamento' ? 'on' : '') + '">Andamento</button></div>';
+  if (S.voti === 'andamento') {
+    const mo = monthly(v), t = trend(v);
+    h += '<div class="card"><div class="kpi"><div class="big" style="color:' + col(mean(v)) + '">' + fmt(mean(v)) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div><div><div style="font-weight:600">Media generale</div><div class="l">tendenza ' + t.dir + (t.delta != null ? ' (' + (t.delta >= 0 ? '+' : '') + fmt(t.delta) + ')' : '') + '</div></div></div></div>' +
+      '<div class="card">' + lineSvg([
+        { values: mo.per, vals: mo.per.filter(x => x != null), color: '#0a84ff', dots: true, area: true },
+        { values: mo.cum, vals: mo.cum.filter(x => x != null), color: 'var(--trend)', w: 3.5, dash: true, dots: false }], mo.labels, 340, 220) +
+      legend([['#0a84ff', 'media del mese'], ['#f59e0b', 'tendenza (media progressiva)'], ['#e5484d', 'sufficienza']]) + '</div>';
+    const tp = byKey(v, x => x.t);
+    h += '<h2>Per tipo di prova</h2><div class="list">' + TIPI.concat(Object.keys(tp).filter(k => TIPI.indexOf(k) < 0)).filter(k => tp[k]).map(k =>
+      '<div class="row" style="cursor:default"><div class="t">' + esc(k) + '<small>' + tp[k].length + ' voti</small></div><div class="d" style="font-size:20px;font-weight:700;color:' + col(mean(tp[k])) + '">' + fmt(mean(tp[k])) + '</div></div>').join('') + '</div>';
+    return h;
+  }
+  const nm = newMaterie(), mats = byKey(v, x => x.m);
+  const names = Object.keys(mats).sort();
+  h += '<div class="grid">' + names.map(n => {
+    const vs = mats[n], m = mean(vs), t = trend(vs), isNew = nm[n.toLowerCase()];
+    return '<div class="mat' + (isNew ? ' new' : '') + '" data-act="mat" data-n="' + esc(n) + '">' + (isNew ? '<span class="badge">NUOVO</span>' : '') +
+      '<div class="n">' + esc(n.charAt(0) + n.slice(1).toLowerCase()) + '</div><div class="v" style="color:' + col(m) + '">' + fmt(m) + '<i style="color:' + tcol(t) + '">' + t.arrow + '</i></div><div class="m">' + vs.length + (vs.length === 1 ? ' voto' : ' voti') + '</div>' + spark(vs, col(m)) + '</div>';
+  }).join('') + '</div>';
+  return h;
+}
+function viewMateria(n) {
+  const c = cur(), vs = c.snap.voti.filter(x => x.m === n), m = mean(vs), t = trend(vs);
+  const srt = vs.slice().sort((a, b) => a.d - b.d), tp = byKey(vs, x => x.t);
+  const mo = monthly(vs);
+  return '<button class="back" data-act="back">‹ Voti</button><h1 style="font-size:26px">' + esc(n.charAt(0) + n.slice(1).toLowerCase()) + '</h1>' +
+    '<div class="card"><div class="kpi"><div class="big" style="color:' + col(m) + '">' + fmt(m) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div><div><div style="font-weight:600">' + vs.length + ' voti</div><div class="l">tendenza ' + t.dir + '</div></div></div>' +
+    '<div>' + TIPI.concat(Object.keys(tp).filter(k => TIPI.indexOf(k) < 0)).filter(k => tp[k]).map(k => '<span class="chip">' + esc(k) + ' <b style="color:' + col(mean(tp[k])) + '">' + fmt(mean(tp[k])) + '</b> · ' + tp[k].length + '</span>').join('') + '</div></div>' +
+    (srt.length > 1 ? '<div class="card">' + lineSvg([
+      { values: srt.map(x => x.v), vals: srt.map(x => x.v), color: '#0a84ff', dots: true, area: true }], srt.map(x => x.d.getDate() + '/' + (x.d.getMonth() + 1)), 340, 190) + '</div>' : '') +
+    '<h2>Tutti i voti</h2><div class="list">' + vs.slice().sort((a, b) => b.d - a.d).map(votRow).join('') + '</div>';
+}
+function viewCompiti() {
+  const td = today(), all = items(['compito']);
+  const next = all.filter(i => !i.dw || i.dw >= td).sort((a, b) => (a.dw || 0) - (b.dw || 0)), past = all.filter(i => i.dw && i.dw < td).sort((a, b) => b.dw - a.dw).slice(0, 25);
+  S.shown = next.concat(past);
+  let h = '<h2>Da fare</h2>' + (next.length ? '<div class="list">' + next.map((i, n) => rowItem(i, n)).join('') + '</div>' : '<div class="empty">Niente da fare 🎉</div>');
+  if (past.length) h += '<h2>Già scaduti</h2><div class="list">' + past.map((i, n) => rowItem(i, next.length + n)).join('') + '</div>';
+  return h;
+}
+function viewAvvisi() {
+  return '<div class="seg">' + AVVISI.map(a => '<button data-act="asub" data-v="' + a[0] + '" class="' + (S.avvisi === a[0] ? 'on' : '') + '">' + a[1] + (newCount(KINDS[a[0]]) ? ' •' : '') + '</button>').join('') + '</div>' + listOf(KINDS[S.avvisi], 'Niente da mostrare.');
+}
+function viewAltro() {
+  if (S.altro) return '<button class="back" data-act="altro" data-v="">‹ Altro</button><h2>' + esc(ALTRO.filter(a => a[0] === S.altro)[0][1]) + '</h2>' + listOf(KINDS[S.altro], 'Niente da mostrare.');
+  const c = cur();
+  return '<div class="list">' + ALTRO.map(a => '<div class="row" data-act="altro" data-v="' + a[0] + '"><div class="t">' + a[1] + '</div>' + (newCount(KINDS[a[0]]) ? '<span class="badge" style="position:static">' + newCount(KINDS[a[0]]) + '</span>' : '') + '<div class="d">' + items(KINDS[a[0]]).length + ' ›</div></div>').join('') + '</div>' +
+    '<h2>Accesso</h2><div class="card"><div style="font-weight:600">' + (BOOT.genitore ? 'Link genitori' : 'Link personale') + '</div><div class="l" style="color:var(--soft);font-size:13px;margin-top:4px">' + (BOOT.genitore ? 'Accesso genitore: vedi tutti i figli.' : 'Vedi solo i tuoi dati. Non girare il link a nessuno.') + '</div></div>' +
+    '<div class="card" style="color:var(--soft);font-size:13px">I dati si aggiornano quando il computer di casa controlla il registro Argo (ogni pochi minuti, a PC acceso).' + (c && c.snap ? ' Ultimo invio: ' + esc(new Date(c.snap.updated * 1000).toLocaleString('it-IT')) + '.' : '') + '</div>';
+}
+const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
+function render() {
+  const c = cur();
+  let body;
+  if (S.err) body = '<div class="err">' + esc(S.err) + '</div><button class="btn" data-act="reload">Riprova</button>';
+  else if (S.loading && !c) body = '<div class="spin">Carico i dati…</div>';
+  else if (S.detail && S.detail.t === 'item') body = detailItem(S.detail.i);
+  else if (S.detail && S.detail.t === 'mat') body = viewMateria(S.detail.n);
+  else body = { home: viewHome, voti: viewVoti, compiti: viewCompiti, avvisi: viewAvvisi, altro: viewAltro }[S.tab]();
+  const inDetail = !!S.detail;
+  const upd = c && c.snap ? new Date(c.snap.updated * 1000) : null;
+  const head = inDetail ? '' : '<h1>' + TITLES[S.tab] + '</h1><div class="sub">' + esc(S.child) + (upd ? ' · aggiornato ' + upd.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') +
+    '<button class="btn ghost" data-act="reload">↻ Aggiorna</button></div>' +
+    (BOOT.figli.length > 1 ? '<div class="seg">' + BOOT.figli.map(f => '<button data-act="child" data-v="' + esc(f) + '" class="' + (f === S.child ? 'on' : '') + '">' + esc(f) + '</button>').join('') + '</div>' : '');
+  const nb = { home: c && c.snap ? c.snap.items.filter(i => i.new).length : 0, voti: newCount(['voto']), compiti: newCount(KINDS.compiti),
+    avvisi: newCount(KINDS.comunicazioni.concat(KINDS.agenda, KINDS.note)), altro: newCount(KINDS.documenti.concat(KINDS.lezioni, KINDS.docenti)) };
+  $('#app').innerHTML = head + body + '<div class="tabs"><div>' + NAV.map(n => '<button data-act="tab" data-v="' + n[0] + '" class="' + (S.tab === n[0] ? 'on' : '') + '"><svg viewBox="0 0 24 24">' + n[2] + '</svg>' + n[1] + (nb[n[0]] ? '<span class="b">' + nb[n[0]] + '</span>' : '') + '</button>').join('') + '</div></div>';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, v = t.dataset.v;
+  if (a === 'tab') { S.tab = v; S.detail = null; if (v === 'altro') S.altro = ''; window.scrollTo(0, 0); }
+  else if (a === 'child') { S.child = v; S.detail = null; load(v); return; }
+  else if (a === 'vsub') S.voti = v;
+  else if (a === 'asub') S.avvisi = v;
+  else if (a === 'altro') { S.altro = v; }
+  else if (a === 'mat') { S.detail = { t: 'mat', n: t.dataset.n }; window.scrollTo(0, 0); }
+  else if (a === 'back') S.detail = null;
+  else if (a === 'reload') { delete S.cache[S.child]; load(S.child, true); return; }
+  else if (a === 'read') { markAllRead(); return; }
+  else if (a === 'open') {
+    const k = t.dataset.i; let it;
+    if (k[0] === 'n') it = S.shownNew[+k.slice(1)]; else if (k[0] === 'c') it = S.shownComp[+k.slice(1)]; else it = S.shown[+k];
+    if (it) { S.detail = { t: 'item', i: it }; window.scrollTo(0, 0); }
+  }
+  render();
+});
+load(S.child);
+</script>
+</body>
+</html>
