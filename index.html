@@ -68,10 +68,63 @@ svg.chart text{fill:var(--soft);font-size:10px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--soft);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 a{color:var(--accent)}
+
+/* ---- addobbi di Natale (si accendono da soli dal 1 dicembre al 6 gennaio) ---- */
+#luci{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:50;pointer-events:none;display:none}
+#luci svg{width:100%;height:34px;display:block}
+#luci .b{animation:luce 2.4s ease-in-out infinite}
+#luci .g1{animation-delay:0s}#luci .g2{animation-delay:.6s}#luci .g3{animation-delay:1.2s}#luci .g4{animation-delay:1.8s}
+@keyframes luce{0%,100%{opacity:.25}50%{opacity:1}}
+#neve{position:fixed;inset:0;width:100%;height:100%;z-index:49;pointer-events:none;display:none}
+body.natale #luci,body.natale #neve{display:block}
+body.natale #app{padding-top:calc(env(safe-area-inset-top) + 30px)}
+@media (prefers-reduced-motion:reduce){#luci .b{animation:none;opacity:.8}}
 </style>
 </head>
 <body>
 <div id="app"><div class="spin">Carico…</div></div>
+<div id="luci"></div><canvas id="neve"></canvas>
+<script>
+(function () {
+  const t = new Date(), m = t.getMonth(), d = t.getDate();
+  const natale = (m === 11) || (m === 0 && d <= 6);       // dicembre, o fino all'Epifania
+  if (!natale) return;
+  document.body.classList.add('natale');
+  // ---- lucine: un filo che pende con lampadine colorate che si accendono a gruppi
+  const col = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff'];
+  const W = 400, n = 16; let g = '<path d="M0 6 Q' + (W / 2) + ' 24 ' + W + ' 6" fill="none" stroke="#5b6b5b" stroke-width="1.2" opacity=".7"/>';
+  for (let i = 0; i < n; i++) {
+    const x = (i + .5) * W / n, u = x / W, y = 6 + 4 * 4 * u * (1 - u) * 2.25 + 2;   // sulla curva del filo
+    const c = col[i % 4], k = 'g' + (1 + (i % 4));
+    g += '<g class="b ' + k + '"><circle cx="' + x + '" cy="' + (y + 3) + '" r="7" fill="' + c + '" opacity=".25"/><ellipse cx="' + x + '" cy="' + (y + 4) + '" rx="2.8" ry="3.8" fill="' + c + '"/></g>';
+  }
+  document.getElementById('luci').innerHTML = '<svg viewBox="0 0 ' + W + ' 34" preserveAspectRatio="none">' + g + '</svg>';
+  // ---- neve: a raffiche ogni tanto, non sempre, leggera e senza coprire i testi
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.getElementById('neve'), cx = cv.getContext('2d');
+  let w = 0, h = 0, flakes = [], nevica = false, fino = 0, raf = 0, last = 0;
+  function size() { const r = window.devicePixelRatio || 1; w = innerWidth; h = innerHeight; cv.width = w * r; cv.height = h * r; cx.setTransform(r, 0, 0, r, 0, 0); }
+  size(); addEventListener('resize', size);
+  function nuovo(alto) { return { x: Math.random() * w, y: alto ? Math.random() * h : -6, r: 1.4 + Math.random() * 2.2, v: 18 + Math.random() * 28, f: Math.random() * 6.28, a: .55 + Math.random() * .4 }; }
+  function frame(ts) {
+    const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts;
+    cx.clearRect(0, 0, w, h);
+    if (nevica && flakes.length < 55 && Math.random() < .22) flakes.push(nuovo(false));
+    flakes.forEach(f => { f.y += f.v * dt; f.f += dt; f.x += Math.sin(f.f) * 14 * dt; });
+    flakes = flakes.filter(f => f.y < h + 6);
+    cx.shadowColor = 'rgba(90,130,190,.55)'; cx.shadowBlur = 3;
+    flakes.forEach(f => { cx.globalAlpha = f.a * .8; cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fill(); });
+    cx.globalAlpha = 1;
+    if (nevica && Date.now() > fino) nevica = false;
+    if (nevica || flakes.length) raf = requestAnimationFrame(frame); else { raf = 0; cx.clearRect(0, 0, w, h); }
+  }
+  function raffica() {
+    if (!document.hidden) { nevica = true; fino = Date.now() + 14000 + Math.random() * 12000; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    setTimeout(raffica, 45000 + Math.random() * 90000);     // poi una pausa di 45-135 secondi; ogni tanto salta
+  }
+  setTimeout(function () { if (Math.random() < .85) raffica(); else setTimeout(raffica, 30000); }, 2500);   // la prima poco dopo l'apertura
+})();
+</script>
 <script>
 //@@API-BEGIN
 const API_URL = 'https://script.google.com/macros/s/AKfycbzea8Pu5qiJjKs4lOq5Yp7GlryMxGaeXBCC5BWFervlYu5lL8CT9fIM1yf-JA2laMQksg/exec';
