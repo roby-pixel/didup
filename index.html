@@ -68,6 +68,34 @@ svg.chart text{fill:var(--soft);font-size:10px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--soft);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 a{color:var(--accent)}
+.chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--soft);margin-right:10px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff}
+.chk.on{background:var(--good);border-color:var(--good)}
+.row.done .t{opacity:.5;text-decoration:line-through}
+.vtag{display:inline-block;background:var(--bad);color:#fff;border-radius:6px;font-size:11px;font-weight:700;padding:1px 6px;vertical-align:middle}
+.rowf{display:flex;gap:10px;align-items:center;margin-top:10px}
+select,.q{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;flex:1;min-width:0}
+.q{width:100%;box-sizing:border-box;margin:6px 0 10px}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.step button{width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:20px}
+.res{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.5}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
+.cal b{font-size:12px;color:var(--soft)}
+.cal button{position:relative;border:0;background:none;color:var(--ink);font:inherit;padding:9px 0;border-radius:10px}
+.cal button.oggi{font-weight:800;color:var(--accent)}
+.cal button.sel{background:var(--accent);color:#fff}
+.cal button i{position:absolute;left:50%;bottom:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--accent)}
+.cal button i.r{background:#e5484d}
+.cal button.sel i{box-shadow:0 0 0 1.5px #fff}
+.calh{display:flex;justify-content:space-between;align-items:center}
+.calh button{border:0;background:var(--line);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:20px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:110;display:flex;align-items:center;justify-content:center;padding:24px}
+.ovc{background:var(--card);color:var(--ink);border-radius:22px;padding:26px 22px;text-align:center;max-width:320px;width:100%;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.ovc{animation:none}}
+.med{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.med div{opacity:.4}.med div.ok{opacity:1}.med span{font-size:30px;display:block}.med small{font-size:11px;color:var(--soft)}
+.fr .occ{font-weight:700;margin-bottom:6px}.fr .frase{color:var(--soft);font-size:14px;font-style:italic}
+
 .sw{display:flex;flex-wrap:wrap;gap:14px 16px}
 .sw button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;font-size:11px;color:var(--soft);padding:0;width:56px}
 .sw i{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:block}
@@ -247,6 +275,7 @@ function load(child, force) {
       if (snap) markNew(S.cache[child]);
     } catch (e) { S.err = 'Dati non leggibili: ' + e; }
     render();
+    setTimeout(() => controllaTraguardi(child), 700);
   }, e => {
     S.loading = false;
     S.err = 'Non riesco a leggere i dati. ' + (e && e.message ? e.message : e) +
@@ -305,8 +334,10 @@ function legend(items) { return '<div class="legend">' + items.map(i => '<span><
 // ---------- schermate
 function rowItem(i, idx) {
   const sn = (i.b || '').replace(/\s+/g, ' ').slice(0, 140);
-  return '<div class="row' + (i.new ? ' new' : '') + '" data-act="open" data-i="' + idx + '">' + (i.new ? '<span class="dot"></span>' : '') +
-    '<div class="t">' + esc(i.ti) + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div><div class="d">' + esc(dshort(i.dw)) + '</div></div>';
+  const fatto = i.k === 'compito' && fattiSet().has(hid(i));
+  return '<div class="row' + (i.new ? ' new' : '') + (fatto ? ' done' : '') + '" data-act="open" data-i="' + idx + '">' + (i.new ? '<span class="dot"></span>' : '') +
+    (i.k === 'compito' ? '<span class="chk' + (fatto ? ' on' : '') + '" data-act="fatto" data-id="' + hid(i) + '">' + (fatto ? '✓' : '') + '</span>' : '') +
+    '<div class="t">' + (isVerifica(i) ? '<span class="vtag">Verifica</span> ' : '') + esc(i.ti) + (sn ? '<small>' + esc(sn) + '</small>' : '') + '</div><div class="d">' + esc(dshort(i.dw)) + '</div></div>';
 }
 function listOf(kinds, empty) {
   const arr = items(kinds).slice().sort((a, b) => (b.dw || 0) - (a.dw || 0) || b.s - a.s);
@@ -324,11 +355,11 @@ function viewHome() {
   const c = cur(); if (!c || !c.snap) return '<div class="empty">Ancora nessun dato. Il PC di casa non li ha ancora inviati.</div>';
   const v = c.snap.voti, m = mean(v), t = trend(v);
   const nn = c.snap.items.filter(i => i.new).length;
-  let h = '<div class="card"><div class="kpi"><div class="big" style="color:' + col(m) + '">' + fmt(m) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div>' +
+  let h = cardFrase() + '<div class="card"><div class="kpi"><div class="big" style="color:' + col(m) + '">' + fmt(m) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div>' +
     '<div><div style="font-weight:600">Media generale</div><div class="l">' + v.length + ' voti · tendenza ' + t.dir + '</div>' + (c.snap.classe ? '<div class="l">Classe ' + esc(c.snap.classe) + '</div>' : '') + '</div></div></div>';
   if (nn) h += '<h2>Novità (' + nn + ')</h2><div class="list">' + (S.shownNew = c.snap.items.filter(i => i.new).sort((a, b) => b.s - a.s).slice(0, 12)).map((i, n) => rowItem(i, 'n' + n)).join('') + '</div><button class="btn" data-act="read">✓ Segna tutto come letto</button>';
   else h += '<div class="card" style="text-align:center;color:var(--soft)">Nessuna novità da leggere 🎉</div>';
-  const td = today(), comp = items(['compito']).filter(i => i.dw && i.dw >= td).sort((a, b) => a.dw - b.dw).slice(0, 5);
+  const td = today(), fs = fattiSet(), comp = items(['compito']).filter(i => i.dw && i.dw >= td && !fs.has(hid(i))).sort((a, b) => a.dw - b.dw).slice(0, 5);
   S.shownComp = comp;
   if (comp.length) h += '<h2>Prossimi compiti</h2><div class="list">' + comp.map((i, n) => rowItem(i, 'c' + n)).join('') + '</div>';
   const last = v.slice().sort((a, b) => b.d - a.d).slice(0, 4);
@@ -342,7 +373,8 @@ function votRow(v) {
 function viewVoti() {
   const c = cur(); if (!c || !c.snap) return '<div class="empty">Nessun voto ancora.</div>';
   const v = c.snap.voti;
-  let h = '<div class="seg"><button data-act="vsub" data-v="materie" class="' + (S.voti === 'materie' ? 'on' : '') + '">Materie</button><button data-act="vsub" data-v="andamento" class="' + (S.voti === 'andamento' ? 'on' : '') + '">Andamento</button></div>';
+  let h = '<div class="seg"><button data-act="vsub" data-v="materie" class="' + (S.voti === 'materie' ? 'on' : '') + '">Materie</button><button data-act="vsub" data-v="andamento" class="' + (S.voti === 'andamento' ? 'on' : '') + '">Andamento</button><button data-act="vsub" data-v="sim" class="' + (S.voti === 'sim' ? 'on' : '') + '">Simulatore</button></div>';
+  if (S.voti === 'sim') return h + viewSim();
   if (S.voti === 'andamento') {
     const mo = monthly(v), t = trend(v);
     h += '<div class="card"><div class="kpi"><div class="big" style="color:' + col(mean(v)) + '">' + fmt(mean(v)) + '</div><div class="arrow" style="color:' + tcol(t) + '">' + t.arrow + '</div><div><div style="font-weight:600">Media generale</div><div class="l">tendenza ' + t.dir + (t.delta != null ? ' (' + (t.delta >= 0 ? '+' : '') + fmt(t.delta) + ')' : '') + '</div></div></div></div>' +
@@ -376,12 +408,17 @@ function viewMateria(n) {
     '<h2>Tutti i voti</h2><div class="list">' + vs.slice().sort((a, b) => b.d - a.d).map(votRow).join('') + '</div>';
 }
 function viewCompiti() {
-  const td = today(), all = items(['compito']);
-  const next = all.filter(i => !i.dw || i.dw >= td).sort((a, b) => (a.dw || 0) - (b.dw || 0)), past = all.filter(i => i.dw && i.dw < td).sort((a, b) => b.dw - a.dw).slice(0, 25);
-  S.shown = next.concat(past);
-  let h = '<h2>Da fare</h2>' + (next.length ? '<div class="list">' + next.map((i, n) => rowItem(i, n)).join('') + '</div>' : '<div class="empty">Niente da fare 🎉</div>');
+  const sg = '<div class="seg"><button data-act="compsub" data-v="elenco" class="' + (S.comp !== 'cal' ? 'on' : '') + '">Elenco</button><button data-act="compsub" data-v="cal" class="' + (S.comp === 'cal' ? 'on' : '') + '">Calendario</button></div>';
+  if (S.comp === 'cal') return sg + viewCal();
+  const td = today(), fs = fattiSet(), all = items(['compito']);
+  const next = all.filter(i => (!i.dw || i.dw >= td) && !fs.has(hid(i))).sort((a, b) => (a.dw || 0) - (b.dw || 0));
+  const past = all.filter(i => i.dw && i.dw < td && !fs.has(hid(i))).sort((a, b) => b.dw - a.dw).slice(0, 25);
+  const fatti = all.filter(i => fs.has(hid(i))).sort((a, b) => (b.dw || 0) - (a.dw || 0)).slice(0, 25);
+  S.shown = next.concat(past, fatti);
+  let h = sg + '<h2>Da fare</h2>' + (next.length ? '<div class="list">' + next.map((i, n) => rowItem(i, n)).join('') + '</div>' : '<div class="empty">Niente da fare 🎉</div>');
   if (past.length) h += '<h2>Già scaduti</h2><div class="list">' + past.map((i, n) => rowItem(i, next.length + n)).join('') + '</div>';
-  return h;
+  if (fatti.length) h += '<h2>Fatti</h2><div class="list">' + fatti.map((i, n) => rowItem(i, next.length + past.length + n)).join('') + '</div>';
+  return h + '<div class="l" style="color:var(--soft);font-size:12px;padding:8px 6px">Tocca il cerchio per segnare un compito come fatto. Resta salvato su questo telefono.</div>';
 }
 function viewAvvisi() {
   return '<div class="seg">' + AVVISI.map(a => '<button data-act="asub" data-v="' + a[0] + '" class="' + (S.avvisi === a[0] ? 'on' : '') + '">' + a[1] + (newCount(KINDS[a[0]]) ? ' •' : '') + '</button>').join('') + '</div>' + listOf(KINDS[S.avvisi], 'Niente da mostrare.');
@@ -390,10 +427,194 @@ function viewAltro() {
   if (S.altro) return '<button class="back" data-act="altro" data-v="">‹ Altro</button><h2>' + esc(ALTRO.filter(a => a[0] === S.altro)[0][1]) + '</h2>' + listOf(KINDS[S.altro], 'Niente da mostrare.');
   const c = cur();
   return '<div class="list">' + ALTRO.map(a => '<div class="row" data-act="altro" data-v="' + a[0] + '"><div class="t">' + a[1] + '</div>' + (newCount(KINDS[a[0]]) ? '<span class="badge" style="position:static">' + newCount(KINDS[a[0]]) + '</span>' : '') + '<div class="d">' + items(KINDS[a[0]]).length + ' ›</div></div>').join('') + '</div>' +
+    sezioneTraguardi() +
     '<h2>Aspetto</h2><div class="card"><div class="sw">' + Object.keys(TEMI).map(k => '<button data-act="tema" data-v="' + k + '" class="' + (temaScelto() === k ? 'on' : '') + '"><i style="background:' + TEMI[k].sw + '"></i>' + TEMI[k].n + '</button>').join('') + '</div></div>' +
     '<h2>Accesso</h2><div class="card"><div style="font-weight:600">' + (BOOT.genitore ? 'Link genitori' : 'Link personale') + '</div><div class="l" style="color:var(--soft);font-size:13px;margin-top:4px">' + (BOOT.genitore ? 'Accesso genitore: vedi tutti i figli.' : 'Vedi solo i tuoi dati. Non girare il link a nessuno.') + '</div></div>' +
     '<div class="card" style="color:var(--soft);font-size:13px">I dati si aggiornano quando il computer di casa controlla il registro Argo (ogni pochi minuti, a PC acceso).' + (c && c.snap ? ' Ultimo invio: ' + esc(new Date(c.snap.updated * 1000).toLocaleString('it-IT')) + '.' : '') + '</div>';
 }
+// ================= funzioni in più: simulatore, calendario, compiti fatti, cerca, traguardi, frase del giorno =================
+const cap = n => String(n).charAt(0) + String(n).slice(1).toLowerCase();
+function ls(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+const hid = i => { let h = 5381; const s = i.k + '|' + i.w + '|' + i.ti; for (let n = 0; n < s.length; n++) h = ((h << 5) + h + s.charCodeAt(n)) | 0; return (h >>> 0).toString(36); };
+const fattiSet = () => new Set(ls('didup_fatti_' + S.child, []));
+function toggleFatto(id) { const s = fattiSet(); if (s.has(id)) s.delete(id); else s.add(id); lsSet('didup_fatti_' + S.child, Array.from(s).slice(-500)); }
+const isVerifica = i => /verific|interrogaz|compito in classe|\btest\b|prova scritta|prova orale/i.test((i.ti || '') + ' ' + (i.b || '').slice(0, 200));
+const MESI_L = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+// ---------- simulatore e «quanto mi serve»
+function viewSim() {
+  const c = cur(), v = c.snap.voti, mats = Object.keys(byKey(v, x => x.m)).sort();
+  if (!mats.length) return '<div class="empty">Servono dei voti per fare delle prove.</div>';
+  const s = S.sim = S.sim || { m: mats[0], add: [], val: 7, tm: '*', tgt: 7, n: 2 };
+  if (mats.indexOf(s.m) < 0) s.m = mats[0];
+  const opts = (sel, all) => (all ? '<option value="*"' + (sel === '*' ? ' selected' : '') + '>Tutte (media generale)</option>' : '') +
+    mats.map(m => '<option value="' + esc(m) + '"' + (m === sel ? ' selected' : '') + '>' + esc(cap(m)) + '</option>').join('');
+  const fake = s.add.map(a => ({ m: a.m, v: a.v, fm: true, d: new Date() }));
+  const b = mean(v), a = mean(v.concat(fake)), aff = Object.keys(byKey(fake, x => x.m));
+  const delta = (x, y) => { const d = y - x; return '<span style="color:' + (d > 0.004 ? 'var(--good)' : d < -0.004 ? 'var(--bad)' : 'var(--soft)') + '">' + (d >= 0 ? '+' : '') + fmt(d) + '</span>'; };
+  let h = '<div class="card"><b>E se prendo…</b><div class="rowf"><select data-sel="simm">' + opts(s.m, false) + '</select>' +
+    '<div class="step"><button data-act="simv" data-v="-0.5">−</button><span>' + fmt(s.val, 1) + '</span><button data-act="simv" data-v="0.5">+</button></div></div>' +
+    '<button class="btn" data-act="simadd" style="margin-top:10px">Aggiungi questo voto</button>';
+  if (s.add.length) {
+    h += '<div style="margin-top:8px">' + s.add.map((x, k) => '<span class="chip" data-act="simdel" data-n="' + k + '">' + esc(cap(x.m)) + ' ' + fmt(x.v, 1) + ' ✕</span>').join('') + '</div>' +
+      '<div class="res"><div>Media generale: <b>' + fmt(b) + '</b> → <b style="color:' + col(a) + '">' + fmt(a) + '</b> ' + delta(b, a) + '</div>' +
+      aff.map(m => { const vm = v.filter(x => x.m === m), bm = mean(vm), am = mean(vm.concat(fake.filter(x => x.m === m))); return '<div>' + esc(cap(m)) + ': <b>' + fmt(bm) + '</b> → <b style="color:' + col(am) + '">' + fmt(am) + '</b> ' + (bm != null ? delta(bm, am) : '') + '</div>'; }).join('') +
+      '</div><button class="btn ghost" data-act="simclr">Svuota</button>';
+  } else h += '<div class="l" style="color:var(--soft);font-size:13px;margin-top:8px">Scegli la materia e il voto, poi tocca «Aggiungi». Puoi provarne più di uno.</div>';
+  h += '</div>';
+  // quanto mi serve
+  const vs = (s.tm === '*' ? v : v.filter(x => x.m === s.tm)).filter(x => x.fm), n = vs.length, sum = vs.reduce((x, y) => x + y.v, 0), N = s.n, T = s.tgt;
+  const need = (T * (n + N) - sum) / N, cur0 = n ? sum / n : null, maxp = (sum + 10 * N) / (n + N);
+  let r;
+  if (need > 10) r = 'Con ' + N + (N === 1 ? ' solo voto' : ' voti') + ' non basta: anche con ' + (N === 1 ? 'un 10' : 'tutti 10') + ' arrivi a <b>' + fmt(maxp) + '</b>. Prova con più voti.';
+  else if (n && cur0 >= T && need <= 1) r = 'Hai già <b>' + fmt(cur0) + '</b>: la media del ' + T + ' è tua e non rischi niente nei prossimi voti.';
+  else if (n && cur0 >= T) r = 'Hai già <b>' + fmt(cur0) + '</b>. Per restare al ' + T + ' ti basta una media di almeno <b>' + fmt(need) + '</b> nei prossimi ' + N + (N === 1 ? ' voto' : ' voti') + '.';
+  else r = 'Ti serve una media di almeno <b style="color:' + col(need) + '">' + fmt(need) + '</b> nei prossimi ' + N + (N === 1 ? ' voto' : ' voti') + (N > 1 ? ' (per esempio ' + N + ' voti da ' + fmt(Math.ceil(need * 2) / 2, 1) + ')' : '') + '.';
+  const bt = (act, val, cur1, lab) => '<button data-act="' + act + '" data-v="' + val + '" class="' + (cur1 === val ? 'on' : '') + '">' + lab + '</button>';
+  h += '<div class="card"><b>Quanto mi serve per arrivare a…</b><div class="rowf"><select data-sel="simtm">' + opts(s.tm, true) + '</select></div>' +
+    '<div class="l" style="color:var(--soft);font-size:12px;margin:8px 0 2px">Voglio la media di</div><div class="seg">' + [6, 7, 8].map(x => bt('simtgt', x, T, x)).join('') + '</div>' +
+    '<div class="l" style="color:var(--soft);font-size:12px;margin:0 0 2px">nei prossimi</div><div class="seg">' + [1, 2, 3].map(x => bt('simN', x, N, x + (x === 1 ? ' voto' : ' voti'))).join('') + '</div>' +
+    '<div class="res">' + (n ? '' : 'Non ci sono ancora voti qui, si parte da zero. ') + r + '</div></div>' +
+    '<div class="l" style="color:var(--soft);font-size:12px;padding:0 6px">Calcolo sui voti che fanno media, senza gli arrotondamenti che la scuola può applicare. È solo una prova!</div>';
+  return h;
+}
+
+// ---------- calendario
+function viewCal() {
+  const td = today(), c = S.cal = S.cal || { y: td.getFullYear(), m: td.getMonth(), sel: td.getDate() };
+  const by = {}; items(['compito', 'promemoria']).filter(i => i.dw && i.dw.getFullYear() === c.y && i.dw.getMonth() === c.m).forEach(i => { (by[i.dw.getDate()] = by[i.dw.getDate()] || []).push(i); });
+  const off = (new Date(c.y, c.m, 1).getDay() + 6) % 7, nd = new Date(c.y, c.m + 1, 0).getDate();
+  const ie = td.getFullYear() === c.y && td.getMonth() === c.m;
+  let g = '<div class="cal">' + ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => '<b>' + x + '</b>').join('');
+  for (let k = 0; k < off; k++) g += '<span></span>';
+  for (let d = 1; d <= nd; d++) {
+    const L = by[d] || [];
+    g += '<button data-act="calday" data-v="' + d + '" class="' + (c.sel === d ? 'sel ' : '') + (ie && d === td.getDate() ? 'oggi' : '') + '">' + d + (L.length ? '<i class="' + (L.some(isVerifica) ? 'r' : '') + '"></i>' : '') + '</button>';
+  }
+  g += '</div>';
+  const lst = (by[c.sel] || []).slice(); S.shownCal = lst;
+  return '<div class="card"><div class="calh"><button data-act="calnav" data-v="-1">‹</button><b>' + MESI_L[c.m] + ' ' + c.y + '</b><button data-act="calnav" data-v="1">›</button></div>' + g +
+    '<div class="legend"><span><i style="background:var(--accent)"></i>compiti e avvisi</span><span><i style="background:#e5484d"></i>verifiche</span></div></div>' +
+    '<h2>' + c.sel + ' ' + MESI_L[c.m] + '</h2>' + (lst.length ? '<div class="list">' + lst.map((i, n) => rowItem(i, 'x' + n)).join('') + '</div>' : '<div class="empty">Niente in questo giorno.</div>');
+}
+
+// ---------- cerca
+function risultati(q) {
+  const c = cur(); q = (q || '').trim().toLowerCase(); S.shownRis = [];
+  if (q.length < 2 || !c || !c.snap) return '<div class="empty">Scrivi almeno due lettere.</div>';
+  const it = c.snap.items.filter(i => ((i.ti || '') + ' ' + (i.b || '')).toLowerCase().indexOf(q) >= 0).sort((a, b) => (b.dw || 0) - (a.dw || 0)).slice(0, 40);
+  const vt = c.snap.voti.filter(x => [x.m, x.ds, x.pr, x.c, x.dc].join(' ').toLowerCase().indexOf(q) >= 0).sort((a, b) => b.d - a.d).slice(0, 25);
+  S.shownRis = it;
+  if (!it.length && !vt.length) return '<div class="empty">Nessun risultato per «' + esc(q) + '».</div>';
+  return (it.length ? '<h2>Avvisi, compiti e altro (' + it.length + ')</h2><div class="list">' + it.map((i, n) => rowItem(i, 'r' + n)).join('') + '</div>' : '') +
+    (vt.length ? '<h2>Voti (' + vt.length + ')</h2><div class="list">' + vt.map(votRow).join('') + '</div>' : '');
+}
+function viewSearch() {
+  return '<button class="back" data-act="back">‹ Indietro</button><h1 style="font-size:26px">Cerca</h1>' +
+    '<input id="q" class="q" type="search" placeholder="Materia, parola, compito…" autocomplete="off" value="' + esc(S.q || '') + '"><div id="ris">' + risultati(S.q) + '</div>';
+}
+
+// ---------- traguardi
+const TRAG = [
+  { id: 'm7', e: '🌱', n: 'Media sopra il 7', f: s => s.m >= 7 },
+  { id: 'm8', e: '🏆', n: 'Media sopra l\'8', f: s => s.m >= 8 },
+  { id: 'm9', e: '👑', n: 'Media sopra il 9', f: s => s.m >= 9 },
+  { id: 's3', e: '🔥', n: '3 voti positivi di fila', f: s => s.st >= 3 },
+  { id: 's5', e: '⚡', n: '5 voti positivi di fila', f: s => s.st >= 5 },
+  { id: 's10', e: '🚀', n: '10 voti positivi di fila', f: s => s.st >= 10 },
+  { id: 'v10', e: '⭐', n: 'Un bel 10!', f: s => s.max >= 10 },
+  { id: 'tutte', e: '✅', n: 'Tutte le materie sufficienti', f: s => s.suff }
+];
+function statoTrag(c) {
+  const v = c.snap.voti.filter(x => x.fm).sort((a, b) => a.d - b.d);
+  let best = 0, run = 0; v.forEach(x => { if (x.v >= 6) { run++; best = Math.max(best, run); } else run = 0; });
+  const mm = Object.keys(byKey(c.snap.voti, x => x.m)).map(k => mean(c.snap.voti.filter(x => x.m === k))).filter(x => x != null);
+  return { m: mean(c.snap.voti) || 0, st: best, max: Math.max.apply(null, [0].concat(v.map(x => x.v))), suff: mm.length > 0 && mm.every(x => x >= 6) };
+}
+const RM = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(ms) {
+  if (RM()) return;
+  const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:120;pointer-events:none';
+  document.body.appendChild(cv);
+  const r = window.devicePixelRatio || 1, w = innerWidth, h = innerHeight; cv.width = w * r; cv.height = h * r;
+  const cx = cv.getContext('2d'); cx.setTransform(r, 0, 0, r, 0, 0);
+  const cols = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da3ff', '#c77dff', '#ff9f1c'];
+  const P = Array.from({ length: 110 }, () => ({ x: w / 2 + (Math.random() - .5) * w * .4, y: h * .35, vx: (Math.random() - .5) * 420, vy: -200 - Math.random() * 380, s: 5 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - .5) * 12, c: cols[(Math.random() * cols.length) | 0] }));
+  const t0 = performance.now(); let last = t0;
+  (function fr(ts) {
+    const dt = Math.min(.04, (ts - last) / 1000); last = ts; cx.clearRect(0, 0, w, h);
+    const fade = Math.max(0, Math.min(1, (t0 + ms - ts) / 700));
+    P.forEach(p => { p.vy += 620 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; cx.save(); cx.globalAlpha = fade; cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore(); });
+    if (ts - t0 < ms) requestAnimationFrame(fr); else cv.remove();
+  })(t0);
+}
+function celebra(nuovi) {
+  S.celebrando = true;
+  const ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'ov';
+  ov.innerHTML = '<div class="ovc"><div style="font-size:54px">' + (nuovi.length === 1 ? nuovi[0].e : '🎉') + '</div><h2 style="margin:6px 0;text-transform:none;font-size:20px;color:var(--ink)">' +
+    (BOOT.genitore ? 'Traguardo di ' + esc(S.child) + '!' : 'Traguardo sbloccato!') + '</h2>' +
+    nuovi.map(t => '<div style="margin:4px 0">' + t.e + ' ' + esc(t.n) + '</div>').join('') + '<button class="btn" style="margin-top:14px" data-act="chiudi">Evviva!</button></div>';
+  document.body.appendChild(ov); confetti(3600);
+}
+function controllaTraguardi(child) {
+  if (child !== S.child || S.celebrando) return;
+  const c = S.cache[child]; if (!c || !c.snap) return;
+  const st = statoTrag(c), key = 'didup_trag_' + child, got = ls(key, {}), nuovi = [];
+  TRAG.forEach(t => { if (!got[t.id] && t.f(st)) { got[t.id] = new Date().toISOString().slice(0, 10); nuovi.push(t); } });
+  if (nuovi.length) { lsSet(key, got); celebra(nuovi); return; }
+  const o = occasione();
+  if (o && o.conf && ls('didup_sorpresa', '') !== oggiStr()) { lsSet('didup_sorpresa', oggiStr()); confetti(3000); }
+}
+function sezioneTraguardi() {
+  const c = cur(); if (!c || !c.snap) return '';
+  const st = statoTrag(c), got = ls('didup_trag_' + S.child, {});
+  return '<h2>Traguardi</h2><div class="card"><div class="med">' + TRAG.map(t => {
+    const ok = !!got[t.id] || t.f(st);
+    return '<div class="' + (ok ? 'ok' : '') + '"><span>' + (ok ? t.e : '🔒') + '</span><small>' + esc(t.n) + '</small></div>';
+  }).join('') + '</div></div>';
+}
+
+// ---------- frase del giorno e occasioni
+const FRASI = ['Ogni errore è una porta che ti insegna dove non passare più.', 'Oggi basta un piccolo passo: domani sarà già più facile.', 'Non serve essere perfetti: serve non smettere di provare.',
+  'Chi chiede non resta mai con il dubbio.', 'Un voto è una fotografia, non il film della tua vita.', 'Ripassa un po\' ogni giorno: il cervello ringrazia.', 'Anche i supereroi studiano, sai?',
+  'Sbagliare in classe è meglio che sbagliare alla verifica!', 'Respira, sorridi e comincia da una pagina.', 'Il compito più difficile è quasi sempre iniziare.', 'Una pausa ogni tanto non è tempo perso: è carburante.',
+  'Fai del tuo meglio e lascia fare al resto.', 'Le domande intelligenti nascono dalla curiosità.', 'Un po\' di fantasia rende interessante anche la grammatica.', 'Sei più capace di quanto pensi.',
+  'Oggi impara una cosa che ieri non sapevi.', 'Leggere un po\' ogni giorno allarga il mondo.', 'La matematica è un gioco di logica: gioca!', 'Chi aiuta un compagno impara due volte.',
+  'Un sorriso prima dell\'interrogazione aiuta più di quanto credi.', 'Piccoli progressi ogni giorno fanno grandi risultati.', 'Prepara lo zaino la sera e il mattino sarà più sereno.', 'Dormire bene è il miglior ripasso.',
+  'Non confrontarti con gli altri: confrontati con il te di ieri.', 'Ogni pagina studiata è un mattoncino del tuo futuro.', 'La concentrazione si allena come un muscolo.', 'Una buona domanda vale più di una risposta copiata.',
+  'Se oggi è difficile, domani sarai già più forte.', 'Scrivi, cancella, riscrivi: così nascono i bei temi.', 'L\'ordine sul banco aiuta l\'ordine nella testa.', 'Un buon amico ti ricorda anche i compiti!',
+  'Anche un 6 conquistato con fatica è una vittoria.', 'Sbaglia, correggi, riprova: è questo il segreto.', 'Il tempo che dedichi allo studio è un regalo che fai al te di domani.',
+  'Mentre studi, spegni le distrazioni: il telefono può aspettare.', 'Spiegare a qualcuno ciò che hai imparato è il miglior ripasso.', 'La curiosità è la parola magica che apre tutte le materie.',
+  'Ogni giorno è un foglio bianco: scrivici qualcosa di bello.', 'Chi non si arrende ha già fatto metà del lavoro.', 'Fai prima ciò che ti pesa: il resto sembrerà leggero.', 'Un quaderno ordinato è una mappa del tesoro.'];
+const oggiStr = () => { const t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); };
+function pasqua(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function occasione() {
+  const t = today(), y = t.getFullYear(), m = t.getMonth(), d = t.getDate(), P = pasqua(y), dd = Math.round((t - P) / 86400000);
+  if (m === 11 && d <= 23) return { e: '🎄', t: 'Mancano ' + (25 - d) + ' giorni a Natale!' };
+  if (m === 11 && d === 24) return { e: '🎅', t: 'Domani è Natale!', conf: true };
+  if (m === 11 && d === 25) return { e: '🎁', t: 'Buon Natale!', conf: true };
+  if (m === 11 && d < 31) return { e: '✨', t: 'Buone feste!' };
+  if (m === 11) return { e: '🥂', t: 'Ultimo giorno dell\'anno: ci vediamo nel nuovo!', conf: true };
+  if (m === 0 && d === 1) return { e: '🎆', t: 'Buon anno nuovo!', conf: true };
+  if (m === 0 && d === 6) return { e: '🧹', t: 'Oggi arriva la Befana: la calza è pronta?', conf: true };
+  if (m === 9 && d === 31) return { e: '🎃', t: 'Buon Halloween!', conf: true };
+  if (dd === -47) return { e: '🎭', t: 'Martedì grasso: buon Carnevale!', conf: true };
+  if (dd === 0) return { e: '🐣', t: 'Buona Pasqua!', conf: true };
+  if (dd === 1) return { e: '🧺', t: 'Buona Pasquetta!' };
+  if (m === 2 && d === 19) return { e: '💙', t: 'Oggi è la festa del papà: un abbraccio!' };
+  if (m === 3 && d === 25) return { e: '🕊️', t: 'Festa della Liberazione' };
+  if (m === 4 && d === 1) return { e: '🌼', t: 'Buon Primo Maggio!' };
+  const dom2 = (() => { const f = new Date(y, 4, 1); return 1 + ((7 - f.getDay()) % 7) + 7; })();
+  if (m === 4 && d === dom2) return { e: '💐', t: 'Oggi è la festa della mamma: un abbraccio!', conf: true };
+  if (m === 5 && d === 2) return { e: '🇮🇹', t: 'Buona Festa della Repubblica!' };
+  return null;
+}
+function cardFrase() {
+  const o = occasione(), i = Math.floor(today().getTime() / 86400000) % FRASI.length;
+  return '<div class="card fr">' + (o ? '<div class="occ">' + o.e + ' ' + esc(o.t) + '</div>' : '') + '<div class="frase">“' + esc(FRASI[i]) + '”</div></div>';
+}
+
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
   applyTheme();
@@ -403,11 +624,12 @@ function render() {
   else if (S.loading && !c) body = '<div class="spin">Carico i dati…</div>';
   else if (S.detail && S.detail.t === 'item') body = detailItem(S.detail.i);
   else if (S.detail && S.detail.t === 'mat') body = viewMateria(S.detail.n);
+  else if (S.detail && S.detail.t === 'search') body = viewSearch();
   else body = { home: viewHome, voti: viewVoti, compiti: viewCompiti, avvisi: viewAvvisi, altro: viewAltro }[S.tab]();
   const inDetail = !!S.detail;
   const upd = c && c.snap ? new Date(c.snap.updated * 1000) : null;
   const head = inDetail ? '' : '<h1>' + TITLES[S.tab] + '</h1><div class="sub">' + esc(S.child) + (upd ? ' · aggiornato ' + upd.toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') +
-    '<button class="btn ghost" data-act="reload">↻ Aggiorna</button></div>' +
+    '<button class="btn ghost" data-act="search">🔍 Cerca</button><button class="btn ghost" data-act="reload">↻ Aggiorna</button></div>' +
     (BOOT.figli.length > 1 ? '<div class="seg">' + BOOT.figli.map(f => '<button data-act="child" data-v="' + esc(f) + '" class="' + (f === S.child ? 'on' : '') + '">' + esc(f) + '</button>').join('') + '</div>' : '');
   const nb = { home: c && c.snap ? c.snap.items.filter(i => i.new).length : 0, voti: newCount(['voto']), compiti: newCount(KINDS.compiti),
     avvisi: newCount(KINDS.comunicazioni.concat(KINDS.agenda, KINDS.note)), altro: newCount(KINDS.documenti.concat(KINDS.lezioni, KINDS.docenti)) };
@@ -423,15 +645,36 @@ document.addEventListener('click', e => {
   else if (a === 'asub') S.avvisi = v;
   else if (a === 'altro') { S.altro = v; }
   else if (a === 'mat') { S.detail = { t: 'mat', n: t.dataset.n }; window.scrollTo(0, 0); }
-  else if (a === 'back') S.detail = null;
+  else if (a === 'back') S.detail = (S.detail && S.detail.ret === 'search') ? { t: 'search' } : null;
+  else if (a === 'search') { S.detail = { t: 'search' }; window.scrollTo(0, 0); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 50); }
+  else if (a === 'fatto') { e.stopPropagation(); toggleFatto(t.dataset.id); }
+  else if (a === 'compsub') S.comp = v;
+  else if (a === 'calnav') { const c = S.cal; c.m += +v; if (c.m < 0) { c.m = 11; c.y--; } if (c.m > 11) { c.m = 0; c.y++; } c.sel = 1; }
+  else if (a === 'calday') S.cal.sel = +v;
+  else if (a === 'simv') { S.sim.val = Math.max(1, Math.min(10, S.sim.val + +v)); }
+  else if (a === 'simadd') { S.sim.add.push({ m: S.sim.m, v: S.sim.val }); }
+  else if (a === 'simdel') S.sim.add.splice(+t.dataset.n, 1);
+  else if (a === 'simclr') S.sim.add = [];
+  else if (a === 'simtgt') S.sim.tgt = +v;
+  else if (a === 'simN') S.sim.n = +v;
+  else if (a === 'chiudi') { const o = $('#ov'); if (o) o.remove(); S.celebrando = false; return; }
   else if (a === 'reload') { delete S.cache[S.child]; load(S.child, true); return; }
   else if (a === 'read') { markAllRead(); return; }
   else if (a === 'open') {
     const k = t.dataset.i; let it;
-    if (k[0] === 'n') it = S.shownNew[+k.slice(1)]; else if (k[0] === 'c') it = S.shownComp[+k.slice(1)]; else it = S.shown[+k];
-    if (it) { S.detail = { t: 'item', i: it }; window.scrollTo(0, 0); }
+    let ret = ''; if (k[0] === 'n') it = S.shownNew[+k.slice(1)]; else if (k[0] === 'c') it = S.shownComp[+k.slice(1)]; else if (k[0] === 'x') it = S.shownCal[+k.slice(1)]; else if (k[0] === 'r') { it = S.shownRis[+k.slice(1)]; ret = 'search'; } else it = S.shown[+k];
+    if (it) { S.detail = { t: 'item', i: it, ret: ret }; window.scrollTo(0, 0); }
   }
   render();
+});
+document.addEventListener('change', e => {
+  const t = e.target, k = t.dataset && t.dataset.sel; if (!k || !S.sim) return;
+  if (k === 'simm') S.sim.m = t.value; else if (k === 'simtm') S.sim.tm = t.value;
+  render();
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  S.q = e.target.value; const r = $('#ris'); if (r) r.innerHTML = risultati(S.q);
 });
 load(S.child);
 }
