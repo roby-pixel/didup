@@ -110,6 +110,21 @@ const KINDS = {
 };
 const AVVISI = [['comunicazioni','Comunicazioni'],['agenda','Agenda'],['note','Assenze e note']];
 const ALTRO = [['documenti','Documenti'],['lezioni','Lezioni'],['docenti','Docenti e colloqui']];
+// Colori personalizzati per figlio (chiave = nome come in CONFIG). Chi non è elencato usa i colori standard.
+const TEMI = {
+  'Martina': {
+    chiaro: { '--bg': '#e4f1e4', '--card': '#fbfefb', '--line': '#cfe3d0', '--newbg': '#fff7e0' },
+    scuro:  { '--bg': '#0c1810', '--card': '#16251b', '--line': '#26392c', '--newbg': '#2a2614' }
+  }
+};
+function applyTheme() {
+  const r = document.documentElement.style, t = TEMI[S.child];
+  ['--bg', '--card', '--line', '--newbg'].forEach(k => r.removeProperty(k));
+  if (!t) return;
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const m = dark ? t.scuro : t.chiaro;
+  Object.keys(m).forEach(k => r.setProperty(k, m[k]));
+}
 const S = { child: BOOT.figli[0], tab: 'home', avvisi: 'comunicazioni', voti: 'materie', detail: null, cache: {}, err: '', loading: false };
 
 const $ = s => document.querySelector(s);
@@ -309,6 +324,7 @@ function viewAltro() {
 }
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
+  applyTheme();
   const c = cur();
   let body;
   if (S.err) body = '<div class="err">' + esc(S.err) + '</div><button class="btn" data-act="reload">Riprova</button>';
