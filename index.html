@@ -77,6 +77,11 @@ select,.q{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);bord
 .q{width:100%;box-sizing:border-box;margin:6px 0 10px}
 .step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
 .step button{width:34px;height:34px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:20px}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 0 30%}
+#elfo{position:fixed;left:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;pointer-events:none;display:flex;align-items:flex-end;gap:4px;will-change:transform}
+#elfo .el-s{background:#fff;color:#222;border-radius:14px;padding:6px 10px;margin-bottom:46px;box-shadow:0 2px 8px rgba(0,0,0,.35);max-width:150px;text-align:center;font-size:12px;line-height:1.25;border:2px solid #d62f3a}
+#elfo .el-s b{display:block;font-size:12px}#elfo .el-s span{display:block;font-size:26px;font-weight:800;color:#d62f3a;line-height:1.1}#elfo .el-s i{display:block;font-style:normal;margin-top:2px}
+#slitta{position:fixed;left:0;z-index:48;pointer-events:none;opacity:.6;will-change:transform}
 .hl{color:var(--soft);font-size:13px;line-height:1.45;margin-top:6px}.hlp{line-height:1.5;font-size:14px}.hlp>b:first-child{display:block;margin-bottom:4px;font-size:16px}
 .res{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.5}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
@@ -127,7 +132,7 @@ body.natale #app{padding-top:calc(env(safe-area-inset-top) + 30px)}
   const natale = (m === 11) || (m === 0 && d <= 6);       // dicembre, o fino all'Epifania
   if (!natale) return;
   document.body.classList.add('natale');
-  try { ['neve', 'alberi', 'luci'].forEach(k => { if (localStorage.getItem('didup_deco_' + k) === '0') document.body.classList.add('no-' + k); }); } catch (e) {}
+  try { ['neve', 'alberi', 'luci', 'elfo', 'slitta'].forEach(k => { if (localStorage.getItem('didup_deco_' + k) === '0') document.body.classList.add('no-' + k); }); } catch (e) {}
   // ---- alberi di Natale sullo sfondo: sagome morbide e trasparenti, dietro a tutto
   (function () {
     const cols = ['#ff4d4d', '#ffd23f', '#4da3ff', '#ff9ff3', '#ffffff'];
@@ -332,6 +337,7 @@ function load(child, force) {
     } catch (e) { S.err = 'Dati non leggibili: ' + e; }
     render();
     setTimeout(() => controllaTraguardi(child), 700);
+    setTimeout(() => controllaElfo(child), 2200);
   }, e => {
     S.loading = false;
     S.err = 'Non riesco a leggere i dati. ' + (e && e.message ? e.message : e) +
@@ -674,10 +680,76 @@ function cardFrase() {
   return '<div class="card fr">' + (o ? '<div class="occ">' + o.e + ' ' + esc(o.t) + '</div>' : '') + '<div class="frase">“' + esc(FRASI[i]) + '”</div></div>';
 }
 
+// ================= elfo (voto nuovo) e slitta di Babbo Natale =================
+const decoOn = k => document.body.classList.contains('natale') && !document.body.classList.contains('no-' + k);
+const ELFO_SVG = '<svg viewBox="0 0 60 92" width="60" height="92"><g class="el-g">' +
+  '<path d="M16 38 L30 2 L44 38 Z" fill="#d62f3a"/><path d="M15 36 Q30 44 45 36 L45 42 Q30 50 15 42 Z" fill="#fff"/><circle cx="30" cy="3" r="4.5" fill="#fff"/><circle cx="30" cy="3" r="2" fill="#ffd23f"/>' +
+  '<circle cx="30" cy="46" r="12" fill="#ffd9b8"/><path d="M18 45 l-6 -4 l1 9z M42 45 l6 -4 l-1 9z" fill="#ffd9b8"/><circle cx="26" cy="45" r="1.7" fill="#222"/><circle cx="34" cy="45" r="1.7" fill="#222"/><path d="M25.5 51 Q30 55 34.5 51" fill="none" stroke="#b23a3a" stroke-width="1.6" stroke-linecap="round"/><circle cx="23" cy="49.5" r="2.2" fill="#ff9aa2" opacity=".7"/><circle cx="37" cy="49.5" r="2.2" fill="#ff9aa2" opacity=".7"/>' +
+  '<path d="M17 60 Q30 54 43 60 L46 80 L14 80 Z" fill="#2fa05f"/><rect x="14" y="70" width="32" height="5" fill="#6b4423"/><rect x="27" y="69" width="6" height="7" rx="1" fill="#ffd23f"/>' +
+  '<g class="el-l1"><rect x="19" y="79" width="8" height="10" rx="2" fill="#c0392b"/><path d="M17 88 h12 v4 h-14z" fill="#6b4423"/></g><g class="el-l2"><rect x="33" y="79" width="8" height="10" rx="2" fill="#c0392b"/><path d="M31 88 h12 v4 h-14z" fill="#6b4423"/></g>' +
+  '<path d="M17 62 Q8 58 7 50" fill="none" stroke="#2fa05f" stroke-width="6" stroke-linecap="round"/><path d="M43 62 Q52 58 53 50" fill="none" stroke="#2fa05f" stroke-width="6" stroke-linecap="round"/><circle cx="7" cy="49" r="3.5" fill="#ffd9b8"/><circle cx="53" cy="49" r="3.5" fill="#ffd9b8"/></g></svg>';
+function elfoFrase(v) {
+  if (v >= 8) return ['Che bravo! 🎉', 'Fantastico! ⭐', 'Grande! Continua così!'][(v * 2 | 0) % 3];
+  if (v >= 6) return ['Bel lavoro! 👍', 'Ben fatto!', 'Sei sulla buona strada!'][(v * 2 | 0) % 3];
+  return ['Capita a tutti, la prossima va meglio! 💪', 'Ci riprovi e ce la fai!', 'Un passo alla volta, ce la farai!'][(v * 2 | 0) % 3];
+}
+function controllaElfo(child, riprova) {
+  if (child !== S.child || !decoOn('elfo')) return;
+  if (S.celebrando || document.hidden) { if (!riprova) setTimeout(() => controllaElfo(child, true), 5000); return; }
+  const c = S.cache[child]; if (!c || !c.snap) return;
+  const nuovi = c.snap.items.filter(i => i.k === 'voto' && i.new).sort((a, b) => (b.s - a.s) || ((b.dw || 0) - (a.dw || 0)));
+  if (!nuovi.length) return;
+  const key = 'didup_elfo_' + child, visti = ls(key, []), it = nuovi[0], id = hid(it);
+  if (visti.indexOf(id) >= 0) return;
+  visti.push(id); lsSet(key, visti.slice(-150));
+  const parti = it.ti.split(' · '), mat = cap(parti[0] || ''), v = parseFloat(String(parti[1] || '').replace(',', '.'));
+  if (isNaN(v)) return;
+  passaElfo(mat, v);
+}
+function passaElfo(mat, v) {
+  const old = document.getElementById('elfo'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'elfo';
+  const vt = (v % 1 ? v.toFixed(1) : String(v)).replace('.', ',');
+  el.innerHTML = '<div class="el-s"><b>' + esc(mat) + '</b><span>' + vt + '</span><i>' + esc(elfoFrase(v)) + '</i></div><div class="el-b">' + ELFO_SVG + '</div>';
+  document.body.appendChild(el);
+  const festa = v >= 8, lento = v < 6, dur = lento ? 16000 : festa ? 10000 : 12500, W = innerWidth;
+  if (RM()) { el.style.transform = 'translateX(' + Math.max(8, (W - 230) / 2) + 'px)'; setTimeout(() => el.remove(), 6000); return; }
+  const a = el.animate([{ transform: 'translateX(-250px)' }, { transform: 'translateX(' + (W + 20) + 'px)' }], { duration: dur, easing: 'linear' });
+  const b = el.querySelector('.el-b');
+  b.animate(festa ? [{ transform: 'translateY(0)' }, { transform: 'translateY(-26px)' }, { transform: 'translateY(0)' }] : [{ transform: 'translateY(0) rotate(-2deg)' }, { transform: 'translateY(-4px) rotate(2deg)' }, { transform: 'translateY(0) rotate(-2deg)' }],
+    { duration: festa ? 520 : lento ? 900 : 600, iterations: Infinity, easing: 'ease-in-out' });
+  if (festa) setTimeout(() => confetti(2200), dur * .45);
+  a.onfinish = () => el.remove();
+}
+function programmaSlitta() {
+  const tick = () => {
+    if (decoOn('slitta') && !document.hidden && !RM()) passaSlitta();
+    setTimeout(tick, 150000 + Math.random() * 240000);      // ogni 2,5-6,5 minuti
+  };
+  setTimeout(() => { if (Math.random() < .7 && decoOn('slitta') && !RM() && !document.hidden) passaSlitta(); setTimeout(tick, 120000 + Math.random() * 120000); }, 9000);
+}
+function passaSlitta() {
+  if (document.getElementById('slitta')) return;
+  const el = document.createElement('div'); el.id = 'slitta';
+  el.innerHTML = '<svg viewBox="0 0 330 100" width="330" height="100"><g fill="#8b4a2b"><path d="M246 66 q8 -2 10 -10 l4 0 q-2 14 -16 16z" opacity="0"/></g>' +
+    '<g stroke="#5a3a22" stroke-width="2" fill="none"><path d="M70 74 Q150 68 232 70"/><path d="M230 56 L236 70"/><path d="M162 70 L186 56"/><path d="M110 72 L120 56"/></g>' +
+    '<path d="M164 72 L176 38 Q200 36 222 42 L228 72 Z" fill="#c0392b"/><path d="M164 72 Q150 74 142 66 L150 66 Z" fill="#c0392b"/><path d="M156 76 Q196 84 240 76" stroke="#d4a017" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<path d="M234 76 q14 -4 12 -14" stroke="#d4a017" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<rect x="184" y="26" width="26" height="18" rx="3" fill="#2fa05f"/><rect x="194" y="26" width="6" height="18" fill="#ffd23f"/>' +
+    '<circle cx="196" cy="34" r="9" fill="#ffd9b8"/><path d="M186 30 Q196 14 206 30 Z" fill="#d62f3a"/><circle cx="196" cy="14" r="3" fill="#fff"/><path d="M188 38 Q196 52 204 38 Q196 44 188 38Z" fill="#fff"/><circle cx="192" cy="33" r="1.2" fill="#222"/><circle cx="200" cy="33" r="1.2" fill="#222"/>' +
+    '<g stroke="#8b5a2b" stroke-width="1.3"><path d="M50 52 L130 62"/></g>' +
+    [[30, 46], [74, 54]].map((p, k) => '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><ellipse cx="14" cy="14" rx="14" ry="8" fill="#a0693a"/><circle cx="29" cy="8" r="6" fill="#a0693a"/><path d="M29 3 l-4 -8 M32 3 l3 -8" stroke="#6b4423" stroke-width="1.6"/><path d="M6 20 v10 M20 20 v10" stroke="#6b4423" stroke-width="2"/>' + (k === 0 ? '<circle cx="35" cy="9" r="2.6" fill="#e5484d"/>' : '') + '</g>').join('') + '</svg>';
+  document.body.appendChild(el);
+  const W = innerWidth, y0 = 46 + Math.random() * 40;
+  el.style.top = 'calc(env(safe-area-inset-top) + ' + y0 + 'px)';
+  const a = el.animate([{ transform: 'translate(' + (W + 20) + 'px,0)' }, { transform: 'translate(-360px,-30px)' }], { duration: 17000, easing: 'linear' });
+  a.onfinish = () => el.remove();
+}
+
 function decoCard() {
   if (!document.body.classList.contains('natale')) return '';
-  const b = document.body.classList, it = [['neve', '❄️ Neve'], ['alberi', '🎄 Alberi'], ['luci', '✨ Lucine']];
-  return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>';
+  const b = document.body.classList, it = [['neve', '❄️ Neve'], ['alberi', '🎄 Alberi'], ['luci', '✨ Lucine'], ['elfo', '🧝 Elfo'], ['slitta', '🛷 Slitta']];
+  return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg wrap" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>';
 }
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
@@ -741,6 +813,7 @@ document.addEventListener('input', e => {
   if (e.target.id !== 'q') return;
   S.q = e.target.value; const r = $('#ris'); if (r) r.innerHTML = risultati(S.q);
 });
+if (!window.__slitta) { window.__slitta = 1; programmaSlitta(); }
 load(S.child);
 }
 </script>
