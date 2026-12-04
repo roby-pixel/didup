@@ -68,6 +68,10 @@ svg.chart text{fill:var(--soft);font-size:10px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--soft);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 a{color:var(--accent)}
+.sw{display:flex;flex-wrap:wrap;gap:14px 16px}
+.sw button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px;font:inherit;font-size:11px;color:var(--soft);padding:0;width:56px}
+.sw i{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);display:block}
+.sw .on{color:var(--ink);font-weight:600}.sw .on i{box-shadow:0 0 0 3px var(--accent)}
 
 /* ---- addobbi di Natale (si accendono da soli dal 1 dicembre al 6 gennaio) ---- */
 #luci{position:fixed;left:0;right:0;top:env(safe-area-inset-top);height:34px;z-index:50;pointer-events:none;display:none}
@@ -163,20 +167,31 @@ const KINDS = {
 };
 const AVVISI = [['comunicazioni','Comunicazioni'],['agenda','Agenda'],['note','Assenze e note']];
 const ALTRO = [['documenti','Documenti'],['lezioni','Lezioni'],['docenti','Docenti e colloqui']];
-// Colori personalizzati per figlio (chiave = nome come in CONFIG). Chi non è elencato usa i colori standard.
-const CHIARO = { '--ink': '#111', '--soft': '#6e6e73', '--bar': 'rgba(255,255,255,.82)', '--errbg': '#fde8e8', '--errink': '#8a1c1c' };
+// ---- Aspetto: ognuno sceglie il suo colore (si ricorda su questo telefono). Predefinito: nero.
+const CH = { '--ink': '#111', '--soft': '#6e6e73', '--bar': 'rgba(255,255,255,.82)', '--newbg': '#fff6e5', '--errbg': '#fde8e8', '--errink': '#8a1c1c' };
+const SC = { '--ink': '#f5f5f7', '--soft': '#98989f', '--bar': 'rgba(28,28,30,.82)', '--newbg': '#2a2214', '--errbg': '#3b1414', '--errink': '#ffb4b4' };
 const TEMI = {
-  // sempreChiaro: anche con il telefono in modalità scura la pagina resta chiara
-  'Martina': { sempreChiaro: true, '--bg': '#d2ebd5', '--card': '#fcfefc', '--line': '#bcdcc0', '--newbg': '#fff7e0' }
+  nero:     { n: 'Nero',          sw: '#000',                                     scuro: true, v: Object.assign({ '--bg': '#000', '--card': '#1c1c1e', '--line': '#2c2c2e' }, SC) },
+  auto:     { n: 'Come iPhone',   sw: 'linear-gradient(135deg,#000 50%,#f2f2f7 50%)', auto: true },
+  chiaro:   { n: 'Chiaro',        sw: '#f2f2f7', v: Object.assign({ '--bg': '#f2f2f7', '--card': '#fff', '--line': '#e5e5ea' }, CH) },
+  verde:    { n: 'Verde',         sw: '#d2ebd5', v: Object.assign({ '--bg': '#d2ebd5', '--card': '#fcfefc', '--line': '#bcdcc0' }, CH) },
+  rosa:     { n: 'Rosa',          sw: '#f8dfe8', v: Object.assign({ '--bg': '#f8dfe8', '--card': '#fffafc', '--line': '#efc6d4' }, CH) },
+  azzurro:  { n: 'Azzurro',       sw: '#d9ebf8', v: Object.assign({ '--bg': '#d9ebf8', '--card': '#fbfdff', '--line': '#bcd7ec' }, CH) },
+  lavanda:  { n: 'Lavanda',       sw: '#e6e0f5', v: Object.assign({ '--bg': '#e6e0f5', '--card': '#fdfcff', '--line': '#d2c9ea' }, CH) },
+  pesca:    { n: 'Pesca',         sw: '#fbe3d3', v: Object.assign({ '--bg': '#fbe3d3', '--card': '#fffaf6', '--line': '#f1cdb6' }, CH) }
 };
 const VARS = ['--bg', '--card', '--line', '--newbg', '--ink', '--soft', '--bar', '--errbg', '--errink'];
+function temaScelto() {
+  let t = null;
+  try { t = localStorage.getItem('didup_tema_' + S.child); } catch (e) {}
+  return TEMI[t] ? t : 'nero';
+}
+function setTema(id) { try { localStorage.setItem('didup_tema_' + S.child, id); } catch (e) {} }
 function applyTheme() {
-  const r = document.documentElement.style, t = TEMI[S.child];
+  const r = document.documentElement.style, t = TEMI[temaScelto()];
   VARS.forEach(k => r.removeProperty(k));
-  r.colorScheme = t && t.sempreChiaro ? 'light' : '';
-  if (!t) return;
-  const m = Object.assign({}, t.sempreChiaro ? CHIARO : {}, t);
-  Object.keys(m).forEach(k => { if (k[0] === '-') r.setProperty(k, m[k]); });
+  r.colorScheme = t.auto ? '' : (t.scuro ? 'dark' : 'light');
+  if (t.v) Object.keys(t.v).forEach(k => r.setProperty(k, t.v[k]));
 }
 const S = { child: BOOT.figli[0], tab: 'home', avvisi: 'comunicazioni', voti: 'materie', detail: null, cache: {}, err: '', loading: false };
 
@@ -375,6 +390,7 @@ function viewAltro() {
   if (S.altro) return '<button class="back" data-act="altro" data-v="">‹ Altro</button><h2>' + esc(ALTRO.filter(a => a[0] === S.altro)[0][1]) + '</h2>' + listOf(KINDS[S.altro], 'Niente da mostrare.');
   const c = cur();
   return '<div class="list">' + ALTRO.map(a => '<div class="row" data-act="altro" data-v="' + a[0] + '"><div class="t">' + a[1] + '</div>' + (newCount(KINDS[a[0]]) ? '<span class="badge" style="position:static">' + newCount(KINDS[a[0]]) + '</span>' : '') + '<div class="d">' + items(KINDS[a[0]]).length + ' ›</div></div>').join('') + '</div>' +
+    '<h2>Aspetto</h2><div class="card"><div class="sw">' + Object.keys(TEMI).map(k => '<button data-act="tema" data-v="' + k + '" class="' + (temaScelto() === k ? 'on' : '') + '"><i style="background:' + TEMI[k].sw + '"></i>' + TEMI[k].n + '</button>').join('') + '</div></div>' +
     '<h2>Accesso</h2><div class="card"><div style="font-weight:600">' + (BOOT.genitore ? 'Link genitori' : 'Link personale') + '</div><div class="l" style="color:var(--soft);font-size:13px;margin-top:4px">' + (BOOT.genitore ? 'Accesso genitore: vedi tutti i figli.' : 'Vedi solo i tuoi dati. Non girare il link a nessuno.') + '</div></div>' +
     '<div class="card" style="color:var(--soft);font-size:13px">I dati si aggiornano quando il computer di casa controlla il registro Argo (ogni pochi minuti, a PC acceso).' + (c && c.snap ? ' Ultimo invio: ' + esc(new Date(c.snap.updated * 1000).toLocaleString('it-IT')) + '.' : '') + '</div>';
 }
@@ -402,6 +418,7 @@ document.addEventListener('click', e => {
   const a = t.dataset.act, v = t.dataset.v;
   if (a === 'tab') { S.tab = v; S.detail = null; if (v === 'altro') S.altro = ''; window.scrollTo(0, 0); }
   else if (a === 'child') { S.child = v; S.detail = null; load(v); return; }
+  else if (a === 'tema') setTema(v);
   else if (a === 'vsub') S.voti = v;
   else if (a === 'asub') S.avvisi = v;
   else if (a === 'altro') { S.altro = v; }
