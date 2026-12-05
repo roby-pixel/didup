@@ -775,7 +775,7 @@ function passaSlitta() {
   const stelle = [[6, 130, 3], [-10, 106, 2], [14, 156, 2.2], [-4, 150, 1.6]].map(p => '<circle cx="' + (p[0] + 4) + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#ffe08a"/>').join('');
   el.innerHTML = '<svg viewBox="0 0 560 190" width="420" height="143" overflow="visible">' + stelle + lines + slitta + renna(300, 118, .8, false, 'r3') + renna(385, 106, .8, false, 'r2') + renna(472, 92, .8, true, 'r1') + '</svg>';
   document.body.appendChild(el);
-  if (sOn('ho')) setTimeout(hohoho, 2000);
+  if (sOn('ho') || sOn('musica')) setTimeout(hohoho, 2000);     // con la musichina accesa l'«Oh oh oh» c'è sempre
   const W = innerWidth, y0 = 40 + Math.random() * 40;
   el.style.top = 'calc(env(safe-area-inset-top) + ' + y0 + 'px)';
   el.querySelectorAll('.rn').forEach((g, i) => g.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 520, delay: i * 130, iterations: Infinity, easing: 'ease-in-out' }));
@@ -816,7 +816,7 @@ function suonaMusica() {
 function avviaMusica() { musOn = true; clearTimeout(musTimer); if (audioCtx()) suonaMusica(); }
 function fermaMusica() { musOn = false; clearTimeout(musTimer); if (musGain) { try { musGain.disconnect(); } catch (e) {} musGain = null; } }
 let hoFile = null;        // se in cartella c'è hohoho.mp3 (registrazione vera) si usa quella
-try { fetch('hohoho.mp3', { method: 'HEAD' }).then(r => { if (r.ok && /audio|mpeg|octet/i.test(r.headers.get('content-type') || '')) { hoFile = new Audio('hohoho.mp3'); hoFile.preload = 'auto'; } }).catch(() => {}); } catch (e) {}
+['mp3', 'm4a', 'wav', 'ogg'].forEach(x => { try { fetch('hohoho.' + x, { method: 'HEAD' }).then(r => { if (!hoFile && r.ok && /audio|mpeg|ogg|octet/i.test(r.headers.get('content-type') || '')) { hoFile = new Audio('hohoho.' + x); hoFile.preload = 'auto'; } }).catch(() => {}); } catch (e) {} });
 // Voce di Babbo Natale sintetizzata: sorgente glottica (armoniche che calano), vocale «o» con 4 formanti maschili,
 // soffio d'aria sulla «h», altezza che scende ad ogni «ho», piccole irregolarità come in una voce vera.
 function sintetizzaHo(ctx, dest, t0) {
@@ -871,7 +871,7 @@ function decoCard() {
   if (!document.body.classList.contains('natale')) return '';
   const b = document.body.classList, it = [['neve', '❄️ Neve'], ['alberi', '🎄 Alberi'], ['luci', '✨ Lucine'], ['elfo', '🧝 Elfo'], ['slitta', '🛷 Slitta']];
   return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg wrap" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>' +
-    '<h2>Suoni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + [['musica', '🎵 Musichina'], ['ho', '🎅 Oh oh oh']].map(x => '<button data-act="suono" data-v="' + x[0] + '" class="' + (sOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Sono accesi: tocca per spegnerli. «Oh oh oh» suona quando passa Babbo Natale. Il telefono fa partire l\'audio solo dopo il primo tocco sullo schermo. Se non senti nulla, controlla che il telefono non sia in silenzioso.</div></div>';
+    '<h2>Suoni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + [['musica', '🎵 Musichina'], ['ho', '🎅 Oh oh oh']].map(x => '<button data-act="suono" data-v="' + x[0] + '" class="' + (sOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Sono accesi: tocca per spegnerli. «Oh oh oh» suona quando passa Babbo Natale e c\'è sempre se la musichina è accesa. Il telefono fa partire l\'audio solo dopo il primo tocco sullo schermo. Se non senti nulla, controlla che il telefono non sia in silenzioso.</div></div>';
 }
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
