@@ -294,7 +294,8 @@ const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.g
 const col = m => m == null ? '#9ca3af' : m < 6 ? '#e5484d' : m < 7 ? '#d97706' : m < 8 ? '#65a30d' : '#30a46c';
 
 // ---------- calcoli (gli stessi dell'app Windows)
-const mean = vs => { const a = vs.filter(v => v.fm).map(v => v.v); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; };
+const peso = v => (v.w == null ? 1 : v.w);
+const mean = vs => { let s = 0, t = 0; vs.forEach(v => { if (v.fm && peso(v) > 0) { s += v.v * peso(v); t += peso(v); } }); return t ? s / t : null; };
 function trend(vs) {
   const r = vs.filter(v => v.fm).sort((a, b) => a.d - b.d);
   if (r.length < 4) return { dir: 'n/d', arrow: '·', delta: null };
@@ -430,7 +431,7 @@ function viewHome() {
 }
 function votRow(v) {
   return '<div class="vot' + (v.fm ? '' : ' nofm') + '"><div class="c" style="background:' + col(v.v) + '">' + fmt(v.v, v.v % 1 ? 1 : 0) + '</div><div class="x"><b>' + esc(v.m) + '</b> · ' + esc(v.t) +
-    '<div>' + esc(dlong(v.d)) + (v.ds ? ' · ' + esc(v.ds) : '') + (v.fm ? '' : ' · non fa media') + '</div>' + (v.pr ? '<div>' + esc(v.pr) + '</div>' : '') + (v.c ? '<div>“' + esc(v.c) + '”</div>' : '') + (v.dc ? '<div>' + esc(v.dc) + '</div>' : '') + '</div></div>';
+    '<div>' + esc(dlong(v.d)) + (v.ds ? ' · ' + esc(v.ds) : '') + (!v.fm ? ' · non fa media' : peso(v) < .995 ? ' · conta il ' + Math.round(peso(v) * 100) + '%' : '') + '</div>' + (v.pr ? '<div>' + esc(v.pr) + '</div>' : '') + (v.c ? '<div>“' + esc(v.c) + '”</div>' : '') + (v.dc ? '<div>' + esc(v.dc) + '</div>' : '') + '</div></div>';
 }
 function viewVoti() {
   const c = cur(); if (!c || !c.snap) return '<div class="empty">Nessun voto ancora.</div>';
@@ -502,7 +503,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 const hid = i => { let h = 5381; const s = i.k + '|' + i.w + '|' + i.ti; for (let n = 0; n < s.length; n++) h = ((h << 5) + h + s.charCodeAt(n)) | 0; return (h >>> 0).toString(36); };
 const fattiSet = () => new Set(ls('didup_fatti_' + S.child, []));
 function toggleFatto(id) { const s = fattiSet(); if (s.has(id)) s.delete(id); else s.add(id); lsSet('didup_fatti_' + S.child, Array.from(s).slice(-500)); }
-const isVerifica = i => /verific|interrogaz|compito in classe|\btest\b|prova scritta|prova orale/i.test((i.ti || '') + ' ' + (i.b || '').slice(0, 200));
+const isVerifica = i => /verific|valutazion|interrogaz|compito in classe|\btest\b|prova scritta|prova orale/i.test((i.ti || '') + ' ' + (i.b || '').slice(0, 200));
 const MESI_L = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 
 // ---------- simulatore e «quanto mi serve»
@@ -528,8 +529,8 @@ function viewSim() {
   } else h += '<div class="hl" style="margin-top:8px">Dopo aver aggiunto un voto vedrai la media <b>prima → dopo</b>: in verde se sale, in rosso se scende.</div>';
   h += '</div>';
   // quanto mi serve
-  const vs = (s.tm === '*' ? v : v.filter(x => x.m === s.tm)).filter(x => x.fm), n = vs.length, sum = vs.reduce((x, y) => x + y.v, 0), N = s.n, T = s.tgt;
-  const need = (T * (n + N) - sum) / N, cur0 = n ? sum / n : null, maxp = (sum + 10 * N) / (n + N);
+  const vs = (s.tm === '*' ? v : v.filter(x => x.m === s.tm)).filter(x => x.fm), n = vs.length, sw = vs.reduce((x, y) => x + peso(y), 0), sum = vs.reduce((x, y) => x + y.v * peso(y), 0), N = s.n, T = s.tgt;
+  const need = (T * (sw + N) - sum) / N, cur0 = sw ? sum / sw : null, maxp = (sum + 10 * N) / (sw + N);
   let r;
   if (need > 10 && T === 10 && n && cur0 < 10) r = 'La media del 10 si raggiunge solo con tutti 10: con ' + N + (N === 1 ? ' voto' : ' voti') + ' arrivi al massimo a <b>' + fmt(maxp) + '</b>. Un 9,5 è già una gran bella meta!';
   else if (need > 10) r = 'Con ' + N + (N === 1 ? ' solo voto' : ' voti') + ' non basta: anche con ' + (N === 1 ? 'un 10' : 'tutti 10') + ' arrivi a <b>' + fmt(maxp) + '</b>. Prova con più voti.';
