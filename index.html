@@ -81,7 +81,7 @@ select,.q{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);bord
 #elfo{position:fixed;left:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;pointer-events:none;display:flex;align-items:flex-end;gap:4px;will-change:transform}
 #elfo .el-s{background:#fff;color:#222;border-radius:14px;padding:6px 10px;margin-bottom:46px;box-shadow:0 2px 8px rgba(0,0,0,.35);max-width:150px;text-align:center;font-size:12px;line-height:1.25;border:2px solid #d62f3a}
 #elfo .el-s b{display:block;font-size:12px}#elfo .el-s span{display:block;font-size:26px;font-weight:800;color:#d62f3a;line-height:1.1}#elfo .el-s i{display:block;font-style:normal;margin-top:2px}
-#slitta{position:fixed;left:0;z-index:48;pointer-events:none;opacity:.6;will-change:transform}
+#slitta{position:fixed;left:0;z-index:48;pointer-events:none;will-change:transform}
 .hl{color:var(--soft);font-size:13px;line-height:1.45;margin-top:6px}.hlp{line-height:1.5;font-size:14px}.hlp>b:first-child{display:block;margin-bottom:4px;font-size:16px}
 .res{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.5}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
@@ -729,28 +729,120 @@ function programmaSlitta() {
   };
   setTimeout(() => { if (Math.random() < .7 && decoOn('slitta') && !RM() && !document.hidden) passaSlitta(); setTimeout(tick, 120000 + Math.random() * 120000); }, 9000);
 }
+function renna(x, y, sc, lead, id) {
+  const C = '#8a5a35', C2 = '#6b4426', B = '#d9b48a', H = '#2b1b10';
+  const leg = (d, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+  const ant = c => '<g fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"><path d="M44 -40 Q39 -56 47 -70"/><path d="M42.5 -50 Q33 -55 31 -66"/><path d="M45 -58 Q53 -61 57 -72"/><path d="M41 -45 Q50 -50 55 -47"/></g>';
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + sc + ')"><g class="rn" id="' + id + '">' +
+    '<path d="M-34 -6 Q-46 -12 -44 2 Q-40 -2 -34 4Z" fill="#fff"/>' +
+    leg('M20 10 L44 22 L58 18', C2) + leg('M-18 10 L-36 28 L-50 30', C2) +
+    '<g transform="translate(-4 -2)">' + ant(C2).replace(/stroke="#6b4426"/, 'stroke="#c9b48a"') + '</g>' +
+    '<ellipse cx="0" cy="0" rx="37" ry="17" fill="' + C + '"/><ellipse cx="0" cy="9" rx="30" ry="8" fill="' + B + '" opacity=".85"/>' +
+    '<path d="M16 -12 L33 -36 L47 -29 L32 0 Z" fill="' + C + '"/>' +
+    leg('M26 11 L48 26 L62 22', C) + leg('M-24 10 L-44 24 L-60 22', C) +
+    '<circle cx="62" cy="22" r="3.4" fill="' + H + '"/><circle cx="58" cy="18" r="0" fill="' + H + '"/><circle cx="-60" cy="22" r="3.4" fill="' + H + '"/>' +
+    '<path d="M22 -14 Q40 -30 56 -26 Q64 -22 62 -16 Q46 -16 40 -4Z" fill="' + C + '" opacity="0"/>' +
+    ant('#e0cfa6') +
+    '<ellipse cx="47" cy="-34" rx="11" ry="8.5" transform="rotate(25 47 -34)" fill="' + C + '"/><path d="M52 -30 Q62 -30 66 -26 Q66 -20 58 -20 Q52 -22 50 -26Z" fill="' + B + '"/>' +
+    '<circle cx="65" cy="-25" r="3.6" fill="' + (lead ? '#e5252a' : H) + '"/>' + (lead ? '<circle cx="65" cy="-25" r="7" fill="#ff4b4b" opacity=".25"/>' : '') +
+    '<ellipse cx="41" cy="-41" rx="3" ry="6.5" transform="rotate(-35 41 -41)" fill="' + C2 + '"/><circle cx="50" cy="-37" r="2" fill="' + H + '"/><circle cx="50.7" cy="-37.7" r=".7" fill="#fff"/>' +
+    '<path d="M29 -14 Q20 -2 22 14" fill="none" stroke="#c0392b" stroke-width="3.4"/><path d="M32 -22 Q44 -26 48 -22" fill="none" stroke="#c0392b" stroke-width="2.2"/><circle cx="30" cy="-8" r="3.2" fill="#ffd23f" stroke="#b8860b" stroke-width=".8"/>' +
+    '</g></g>';
+}
 function passaSlitta() {
   if (document.getElementById('slitta')) return;
   const el = document.createElement('div'); el.id = 'slitta';
-  el.innerHTML = '<svg viewBox="0 0 330 100" width="330" height="100"><g fill="#8b4a2b"><path d="M246 66 q8 -2 10 -10 l4 0 q-2 14 -16 16z" opacity="0"/></g>' +
-    '<g stroke="#5a3a22" stroke-width="2" fill="none"><path d="M70 74 Q150 68 232 70"/><path d="M230 56 L236 70"/><path d="M162 70 L186 56"/><path d="M110 72 L120 56"/></g>' +
-    '<path d="M164 72 L176 38 Q200 36 222 42 L228 72 Z" fill="#c0392b"/><path d="M164 72 Q150 74 142 66 L150 66 Z" fill="#c0392b"/><path d="M156 76 Q196 84 240 76" stroke="#d4a017" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-    '<path d="M234 76 q14 -4 12 -14" stroke="#d4a017" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-    '<rect x="184" y="26" width="26" height="18" rx="3" fill="#2fa05f"/><rect x="194" y="26" width="6" height="18" fill="#ffd23f"/>' +
-    '<circle cx="196" cy="34" r="9" fill="#ffd9b8"/><path d="M186 30 Q196 14 206 30 Z" fill="#d62f3a"/><circle cx="196" cy="14" r="3" fill="#fff"/><path d="M188 38 Q196 52 204 38 Q196 44 188 38Z" fill="#fff"/><circle cx="192" cy="33" r="1.2" fill="#222"/><circle cx="200" cy="33" r="1.2" fill="#222"/>' +
-    '<g stroke="#8b5a2b" stroke-width="1.3"><path d="M50 52 L130 62"/></g>' +
-    [[30, 46], [74, 54]].map((p, k) => '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><ellipse cx="14" cy="14" rx="14" ry="8" fill="#a0693a"/><circle cx="29" cy="8" r="6" fill="#a0693a"/><path d="M29 3 l-4 -8 M32 3 l3 -8" stroke="#6b4423" stroke-width="1.6"/><path d="M6 20 v10 M20 20 v10" stroke="#6b4423" stroke-width="2"/>' + (k === 0 ? '<circle cx="35" cy="9" r="2.6" fill="#e5484d"/>' : '') + '</g>').join('') + '</svg>';
+  const GOLD = '#d4a017', RED = '#c0392b', DR = '#8e1f16';
+  const slitta =
+    '<g stroke="#5a3a22" stroke-width="3" fill="none"><path d="M70 150 L76 130"/><path d="M130 152 L134 132"/><path d="M200 152 L202 132"/></g>' +
+    '<path d="M22 146 Q60 160 140 158 L236 156 Q262 154 266 132 Q268 120 256 122" fill="none" stroke="' + GOLD + '" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M24 92 Q30 84 40 88 Q36 100 52 112 L226 112 Q242 112 250 94 L264 98 Q258 134 224 138 L52 138 Q26 134 24 92Z" fill="' + RED + '" stroke="' + DR + '" stroke-width="2"/>' +
+    '<path d="M44 124 L240 124" stroke="' + GOLD + '" stroke-width="4" stroke-linecap="round"/><path d="M52 112 L226 112" stroke="' + DR + '" stroke-width="4"/>' +
+    '<circle cx="30" cy="92" r="7" fill="none" stroke="' + GOLD + '" stroke-width="3"/>' +
+    '<rect x="54" y="82" width="30" height="30" rx="2" fill="#2fa05f"/><rect x="66" y="82" width="6" height="30" fill="#ffd23f"/><rect x="54" y="94" width="30" height="5" fill="#ffd23f"/><path d="M69 82 q-10 -12 -14 -2 q8 6 14 2 q10 -12 14 -2 q-8 6 -14 2z" fill="#ffd23f"/>' +
+    '<rect x="88" y="94" width="24" height="18" rx="2" fill="#4da3ff"/><rect x="97" y="94" width="6" height="18" fill="#fff"/><rect x="108" y="86" width="20" height="26" rx="8" fill="#e8d5a6" stroke="#b89f66"/>' +
+    // Babbo Natale seduto, rivolto a destra
+    '<path d="M150 112 Q150 76 176 70 Q204 74 206 112Z" fill="#d62f3a" stroke="#a31f2a" stroke-width="1.5"/><rect x="150" y="97" width="56" height="8" fill="#3a2414"/><rect x="171" y="95" width="11" height="12" rx="2" fill="#ffd23f" stroke="#b8860b"/>' +
+    '<path d="M150 112 Q148 106 154 104 L206 104 Q210 108 206 112Z" fill="#fff"/>' +
+    '<path d="M190 80 Q212 80 232 92" fill="none" stroke="#d62f3a" stroke-width="10" stroke-linecap="round"/><circle cx="235" cy="93" r="6" fill="#fff"/>' +
+    '<circle cx="182" cy="56" r="15" fill="#f5cba7"/>' +
+    '<path d="M168 58 Q168 84 184 88 Q200 84 197 58 Q184 70 168 58Z" fill="#fff"/><path d="M178 63 Q188 59 196 63 Q190 69 178 66Z" fill="#fff" stroke="#ddd" stroke-width=".8"/>' +
+    '<circle cx="190" cy="58" r="3.4" fill="#f0a58f"/><circle cx="178" cy="60" r="3" fill="#ff9aa2" opacity=".5"/>' +
+    '<circle cx="186" cy="51" r="1.8" fill="#222"/><circle cx="195" cy="52" r="1.8" fill="#222"/><path d="M182 47 q5 -4 9 -1 M192 48 q5 -3 8 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M166 48 Q168 28 184 25 Q200 24 199 48Z" fill="#d62f3a"/><rect x="164" y="45" width="36" height="9" rx="4.5" fill="#fff"/>' +
+    '<path d="M168 30 Q156 26 150 40" fill="none" stroke="#d62f3a" stroke-width="9" stroke-linecap="round"/><circle cx="149" cy="42" r="6" fill="#fff"/>';
+  const lines = '<path d="M236 93 Q290 98 330 96 L420 88 L500 80" fill="none" stroke="#6b4426" stroke-width="1.6"/><path d="M262 108 L330 108 L412 98 L490 92" fill="none" stroke="#6b4426" stroke-width="2"/>';
+  const stelle = [[6, 130, 3], [-10, 106, 2], [14, 156, 2.2], [-4, 150, 1.6]].map(p => '<circle cx="' + (p[0] + 4) + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#ffe08a"/>').join('');
+  el.innerHTML = '<svg viewBox="0 0 560 190" width="420" height="143" overflow="visible">' + stelle + lines + slitta + renna(300, 118, .8, false, 'r3') + renna(385, 106, .8, false, 'r2') + renna(472, 92, .8, true, 'r1') + '</svg>';
   document.body.appendChild(el);
-  const W = innerWidth, y0 = 46 + Math.random() * 40;
+  if (sOn('ho')) setTimeout(hohoho, 2000);
+  const W = innerWidth, y0 = 40 + Math.random() * 40;
   el.style.top = 'calc(env(safe-area-inset-top) + ' + y0 + 'px)';
-  const a = el.animate([{ transform: 'translate(' + (W + 20) + 'px,0)' }, { transform: 'translate(-360px,-30px)' }], { duration: 17000, easing: 'linear' });
+  el.querySelectorAll('.rn').forEach((g, i) => g.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-5px)' }, { transform: 'translateY(0)' }], { duration: 520, delay: i * 130, iterations: Infinity, easing: 'ease-in-out' }));
+  const a = el.animate([{ transform: 'translate(-440px,24px)' }, { transform: 'translate(' + (W + 30) + 'px,-26px)' }], { duration: 15000, easing: 'ease-in-out' });
   a.onfinish = () => el.remove();
 }
+
+// ================= suoni: musichina natalizia e «Oh oh oh» (tutto sintetizzato, nessun file audio) =================
+const sOn = k => ls('didup_snd_' + k, false) === true;
+let AC = null, musTimer = null, musGain = null, musOn = false;
+function audioCtx() {
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  } catch (e) { return null; }
+}
+// «We wish you a Merry Christmas» (melodia tradizionale, di pubblico dominio): [nota, durata in battiti]
+const NOTE = { D4: 293.66, E4: 329.63, F4s: 369.99, G4: 392, A4: 440, B4: 493.88, C5: 523.25 };
+const MELO = [['D4', 1], ['G4', 1], ['G4', .5], ['A4', .5], ['G4', .5], ['F4s', .5], ['E4', 1], ['E4', 1], ['E4', 1], ['A4', 1], ['A4', .5], ['B4', .5], ['A4', .5], ['G4', .5], ['F4s', 1], ['D4', 1], ['D4', 1],
+  ['B4', 1], ['B4', .5], ['C5', .5], ['B4', .5], ['A4', .5], ['G4', 1], ['E4', 1], ['D4', .5], ['D4', .5], ['E4', 1], ['A4', 1], ['F4s', 1], ['G4', 3]];
+function suonaMusica() {
+  const ctx = audioCtx(); if (!ctx || !musOn) return;
+  if (!musGain) { musGain = ctx.createGain(); musGain.gain.value = .09; musGain.connect(ctx.destination); }
+  const beat = .42; let t = ctx.currentTime + .15;
+  MELO.forEach(n => {
+    const f = NOTE[n[0]], d = n[1] * beat;
+    [[f, 'triangle', 1], [f * 2, 'sine', .25]].forEach(o => {
+      const os = ctx.createOscillator(), g = ctx.createGain();
+      os.type = o[1]; os.frequency.value = o[0]; g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(o[2] * .9, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + Math.max(d, .5) * .95 + .35);
+      os.connect(g); g.connect(musGain); os.start(t); os.stop(t + d + .9);
+    });
+    t += d;
+  });
+  musTimer = setTimeout(suonaMusica, (t - ctx.currentTime + 2.5) * 1000);
+}
+function avviaMusica() { musOn = true; clearTimeout(musTimer); if (audioCtx()) suonaMusica(); }
+function fermaMusica() { musOn = false; clearTimeout(musTimer); if (musGain) { try { musGain.disconnect(); } catch (e) {} musGain = null; } }
+function hohoho() {
+  const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') return;
+  const out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination);
+  for (let rep = 0; rep < 2; rep++) for (let k = 0; k < 3; k++) {
+    const t = ctx.currentTime + .05 + rep * 2.1 + k * .55, last = k === 2, f0 = [128, 118, 108][k] * (last ? .93 : 1), dur = last ? .55 : .36;
+    const os = ctx.createOscillator(), vib = ctx.createOscillator(), vg = ctx.createGain(), mix = ctx.createGain();
+    os.type = 'sawtooth'; os.frequency.setValueAtTime(f0 * 1.18, t); os.frequency.exponentialRampToValueAtTime(f0 * .86, t + dur);
+    vib.frequency.value = 22; vg.gain.value = 3; vib.connect(vg); vg.connect(os.frequency);
+    [[520, 5, 1], [930, 6, .55], [2300, 8, .12]].forEach(fm => {
+      const bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fm[0]; bp.Q.value = fm[1]; g.gain.value = fm[2];
+      os.connect(bp); bp.connect(g); g.connect(mix);
+    });
+    mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(1.4, t + .04); mix.gain.setValueAtTime(1.4, t + dur * .6); mix.gain.exponentialRampToValueAtTime(.001, t + dur + .12);
+    mix.connect(out); os.start(t); vib.start(t); os.stop(t + dur + .2); vib.stop(t + dur + .2);
+  }
+}
+function sbloccaAudio() {      // primo tocco: i telefoni permettono l'audio solo dopo un gesto
+  if (!audioCtx()) return;
+  if (sOn('musica') && !musOn && document.body.classList.contains('natale') && !document.hidden) avviaMusica();
+}
+document.addEventListener('pointerdown', sbloccaAudio, { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { fermaMusica(); } else if (sOn('musica') && AC) avviaMusica(); });
 
 function decoCard() {
   if (!document.body.classList.contains('natale')) return '';
   const b = document.body.classList, it = [['neve', '❄️ Neve'], ['alberi', '🎄 Alberi'], ['luci', '✨ Lucine'], ['elfo', '🧝 Elfo'], ['slitta', '🛷 Slitta']];
-  return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg wrap" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>';
+  return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg wrap" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>' +
+    '<h2>Suoni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + [['musica', '🎵 Musichina'], ['ho', '🎅 Oh oh oh']].map(x => '<button data-act="suono" data-v="' + x[0] + '" class="' + (sOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Sono spenti finché non li accendi tu. «Oh oh oh» suona quando passa Babbo Natale. Se non senti nulla, controlla che il telefono non sia in silenzioso.</div></div>';
 }
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
@@ -785,6 +877,7 @@ document.addEventListener('click', e => {
   else if (a === 'back') S.detail = (S.detail && S.detail.ret === 'search') ? { t: 'search' } : null;
   else if (a === 'search') { S.detail = { t: 'search' }; window.scrollTo(0, 0); setTimeout(() => { const q = $('#q'); if (q) q.focus(); }, 50); }
   else if (a === 'deco') { const on = document.body.classList.toggle('no-' + v); try { localStorage.setItem('didup_deco_' + v, on ? '0' : '1'); } catch (x) {} }
+  else if (a === 'suono') { const on = !sOn(v); lsSet('didup_snd_' + v, on); if (v === 'musica') { if (on) avviaMusica(); else fermaMusica(); } else if (on) { audioCtx(); setTimeout(hohoho, 150); } }
   else if (a === 'fatto') { e.stopPropagation(); toggleFatto(t.dataset.id); }
   else if (a === 'compsub') S.comp = v;
   else if (a === 'calnav') { const c = S.cal; c.m += +v; if (c.m < 0) { c.m = 11; c.y--; } if (c.m > 11) { c.m = 0; c.y++; } c.sel = 1; }
