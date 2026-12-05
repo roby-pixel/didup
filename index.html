@@ -784,7 +784,7 @@ function passaSlitta() {
 }
 
 // ================= suoni: musichina natalizia e «Oh oh oh» (tutto sintetizzato, nessun file audio) =================
-const sOn = k => ls('didup_snd_' + k, false) === true;
+const sOn = k => ls('didup_snd_' + k, true) !== false;     // accesi di default, finché non li spegni
 let AC = null, musTimer = null, musGain = null, musOn = false;
 function audioCtx() {
   try {
@@ -815,21 +815,50 @@ function suonaMusica() {
 }
 function avviaMusica() { musOn = true; clearTimeout(musTimer); if (audioCtx()) suonaMusica(); }
 function fermaMusica() { musOn = false; clearTimeout(musTimer); if (musGain) { try { musGain.disconnect(); } catch (e) {} musGain = null; } }
+let hoFile = null;        // se in cartella c'è hohoho.mp3 (registrazione vera) si usa quella
+try { fetch('hohoho.mp3', { method: 'HEAD' }).then(r => { if (r.ok && /audio|mpeg|octet/i.test(r.headers.get('content-type') || '')) { hoFile = new Audio('hohoho.mp3'); hoFile.preload = 'auto'; } }).catch(() => {}); } catch (e) {}
+// Voce di Babbo Natale sintetizzata: sorgente glottica (armoniche che calano), vocale «o» con 4 formanti maschili,
+// soffio d'aria sulla «h», altezza che scende ad ogni «ho», piccole irregolarità come in una voce vera.
+function sintetizzaHo(ctx, dest, t0) {
+  const N = 48, re = new Float32Array(N + 1), im = new Float32Array(N + 1);
+  for (let n = 1; n <= N; n++) im[n] = 1 / Math.pow(n, 1.35);
+  const onda = ctx.createPeriodicWave(re, im);
+  const rumore = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = rumore.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const bus = ctx.createGain(); bus.gain.value = 1;
+  const petto = ctx.createBiquadFilter(); petto.type = 'lowshelf'; petto.frequency.value = 280; petto.gain.value = 7;
+  const gola = ctx.createBiquadFilter(); gola.type = 'lowpass'; gola.frequency.value = 4200; gola.Q.value = .5;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
+  bus.connect(petto); petto.connect(gola); gola.connect(comp); comp.connect(dest);
+  const F = [[450, 75, 1], [840, 95, .7], [2450, 220, .22], [3300, 300, .1]];
+  // tre «ho» per volta: il primo più alto e breve, l'ultimo più basso e lungo; la risata sale e scende
+  const ho = [{ f: 158, d: .27, g: .9 }, { f: 142, d: .27, g: 1 }, { f: 128, d: .52, g: 1 }];
+  let t = t0;
+  ho.forEach((h, k) => {
+    // altezza: scende durante la sillaba, con un po' di vibrato e irregolarità
+    const pts = 40, curva = new Float32Array(pts);
+    for (let i = 0; i < pts; i++) { const u = i / (pts - 1); curva[i] = h.f * (1.12 - .3 * Math.pow(u, .8)) * (1 + (Math.random() - .5) * .018) + Math.sin(u * h.d * 38) * 1.6; }
+    const os = ctx.createOscillator(); os.setPeriodicWave(onda); os.frequency.setValueCurveAtTime(curva, t, h.d + .08);
+    const voce = ctx.createGain(); voce.gain.setValueAtTime(0, t);
+    voce.gain.linearRampToValueAtTime(.9 * h.g, t + .07); voce.gain.setValueAtTime(.9 * h.g, t + h.d * .5);
+    voce.gain.exponentialRampToValueAtTime(.001, t + h.d + .12);
+    F.forEach(f => { const bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = f[0] * (1 + (k - 1) * .02); bp.Q.value = f[0] / f[1]; g.gain.value = f[2] * 2.4; os.connect(bp); bp.connect(g); g.connect(voce); });
+    voce.connect(bus); os.start(t); os.stop(t + h.d + .2);
+    // la «h»: soffio d'aria all'inizio, poi un filo di fiato sotto la vocale
+    const nz = ctx.createBufferSource(); nz.buffer = rumore; nz.loop = true;
+    const nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 1500; nb.Q.value = .7;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t - .02); ng.gain.linearRampToValueAtTime(.5, t + .015); ng.gain.exponentialRampToValueAtTime(.05, t + .12); ng.gain.exponentialRampToValueAtTime(.001, t + h.d + .1);
+    nz.connect(nb); nb.connect(ng); ng.connect(bus); nz.start(t - .02); nz.stop(t + h.d + .2);
+    t += h.d + (k < 2 ? .2 : 0);
+  });
+  return t - t0;
+}
 function hohoho() {
+  if (hoFile) { try { hoFile.currentTime = 0; hoFile.play(); } catch (e) {} return; }
   const ctx = audioCtx(); if (!ctx || ctx.state !== 'running') return;
-  const out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination);
-  for (let rep = 0; rep < 2; rep++) for (let k = 0; k < 3; k++) {
-    const t = ctx.currentTime + .05 + rep * 2.1 + k * .55, last = k === 2, f0 = [128, 118, 108][k] * (last ? .93 : 1), dur = last ? .55 : .36;
-    const os = ctx.createOscillator(), vib = ctx.createOscillator(), vg = ctx.createGain(), mix = ctx.createGain();
-    os.type = 'sawtooth'; os.frequency.setValueAtTime(f0 * 1.18, t); os.frequency.exponentialRampToValueAtTime(f0 * .86, t + dur);
-    vib.frequency.value = 22; vg.gain.value = 3; vib.connect(vg); vg.connect(os.frequency);
-    [[520, 5, 1], [930, 6, .55], [2300, 8, .12]].forEach(fm => {
-      const bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = fm[0]; bp.Q.value = fm[1]; g.gain.value = fm[2];
-      os.connect(bp); bp.connect(g); g.connect(mix);
-    });
-    mix.gain.setValueAtTime(0, t); mix.gain.linearRampToValueAtTime(1.4, t + .04); mix.gain.setValueAtTime(1.4, t + dur * .6); mix.gain.exponentialRampToValueAtTime(.001, t + dur + .12);
-    mix.connect(out); os.start(t); vib.start(t); os.stop(t + dur + .2); vib.stop(t + dur + .2);
-  }
+  const out = ctx.createGain(); out.gain.value = .7; out.connect(ctx.destination);
+  const d = sintetizzaHo(ctx, out, ctx.currentTime + .05);
+  setTimeout(() => sintetizzaHo(ctx, out, ctx.currentTime + .05), (d + .7) * 1000);
 }
 function sbloccaAudio() {      // primo tocco: i telefoni permettono l'audio solo dopo un gesto
   if (!audioCtx()) return;
@@ -842,7 +871,7 @@ function decoCard() {
   if (!document.body.classList.contains('natale')) return '';
   const b = document.body.classList, it = [['neve', '❄️ Neve'], ['alberi', '🎄 Alberi'], ['luci', '✨ Lucine'], ['elfo', '🧝 Elfo'], ['slitta', '🛷 Slitta']];
   return '<h2>Decorazioni di Natale</h2><div class="card"><div class="seg wrap" style="margin:0">' + it.map(x => '<button data-act="deco" data-v="' + x[0] + '" class="' + (b.contains('no-' + x[0]) ? '' : 'on') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Tocca per accendere o spegnere. La scelta resta su questo telefono.</div></div>' +
-    '<h2>Suoni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + [['musica', '🎵 Musichina'], ['ho', '🎅 Oh oh oh']].map(x => '<button data-act="suono" data-v="' + x[0] + '" class="' + (sOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Sono spenti finché non li accendi tu. «Oh oh oh» suona quando passa Babbo Natale. Se non senti nulla, controlla che il telefono non sia in silenzioso.</div></div>';
+    '<h2>Suoni di Natale</h2><div class="card"><div class="seg" style="margin:0">' + [['musica', '🎵 Musichina'], ['ho', '🎅 Oh oh oh']].map(x => '<button data-act="suono" data-v="' + x[0] + '" class="' + (sOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div><div class="hl">Sono accesi: tocca per spegnerli. «Oh oh oh» suona quando passa Babbo Natale. Il telefono fa partire l\'audio solo dopo il primo tocco sullo schermo. Se non senti nulla, controlla che il telefono non sia in silenzioso.</div></div>';
 }
 const TITLES = { home: 'Home', voti: 'Voti', compiti: 'Compiti', avvisi: 'Avvisi', altro: 'Altro' };
 function render() {
