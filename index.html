@@ -500,7 +500,7 @@ function viewAltro() {
 const cap = n => String(n).charAt(0) + String(n).slice(1).toLowerCase();
 function ls(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const hid = i => { let h = 5381; const s = i.k + '|' + i.w + '|' + i.ti; for (let n = 0; n < s.length; n++) h = ((h << 5) + h + s.charCodeAt(n)) | 0; return (h >>> 0).toString(36); };
+const hid = i => { let h = 5381; const s = i.k + '|' + i.w + '|' + i.ti + '|' + (i.b || ''); /* anche il testo: due compiti della stessa materia e data restano distinti */ for (let n = 0; n < s.length; n++) h = ((h << 5) + h + s.charCodeAt(n)) | 0; return (h >>> 0).toString(36); };
 const fattiSet = () => new Set(ls('didup_fatti_' + S.child, []));
 function toggleFatto(id) { const s = fattiSet(); if (s.has(id)) s.delete(id); else s.add(id); lsSet('didup_fatti_' + S.child, Array.from(s).slice(-500)); }
 const isVerifica = i => /verific|valutazion|interrogaz|compito in classe|\btest\b|prova scritta|prova orale/i.test((i.ti || '') + ' ' + (i.b || '').slice(0, 200));
