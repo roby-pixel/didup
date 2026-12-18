@@ -329,7 +329,8 @@ const mean = vs => { let s = 0, t = 0; vs.forEach(v => { if (v.fm && peso(v) > 0
 function trend(vs) {
   const r = vs.filter(v => v.fm).sort((a, b) => a.d - b.d);
   if (r.length < 4) return { dir: 'n/d', arrow: '·', delta: null };
-  const dl = mean(r.slice(-3)) - mean(r.slice(0, -3));
+  const k = Math.min(3, Math.floor(r.length / 2));   // con 4-5 voti non si confronta un voto solo contro tre
+  const dl = mean(r.slice(-k)) - mean(r.slice(0, -k));
   return dl > .3 ? { dir: 'in crescita', arrow: '↑', delta: dl } : dl < -.3 ? { dir: 'in calo', arrow: '↓', delta: dl } : { dir: 'stabile', arrow: '→', delta: dl };
 }
 const tcol = t => t.dir === 'in crescita' ? 'var(--good)' : t.dir === 'in calo' ? 'var(--bad)' : 'var(--soft)';
